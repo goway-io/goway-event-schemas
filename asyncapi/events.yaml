@@ -496,6 +496,14 @@ channels:
         $ref: '#/components/messages/bookingWaitingStarted'
     x-publisher: goway-loads
     x-consumers: [goway-notify, goway-realtime]
+  bookingContactChanged:
+    address: booking.contact_changed
+    description: "The shipper changed who hands over or receives the cargo of a booked haul."
+    messages:
+      bookingContactChanged:
+        $ref: '#/components/messages/bookingContactChanged'
+    x-publisher: goway-loads
+    x-consumers: [goway-notify, goway-realtime]
   bookingIssueOpened:
     address: booking.issue_opened
     description: "A problem was reported on a haul; it is under review until an operator resolves it."
@@ -997,6 +1005,11 @@ operations:
     channel:
       $ref: '#/channels/bookingWaitingStarted'
     description: "Published by the loads worker once per booking."
+  publishBookingContactChanged:
+    action: send
+    channel:
+      $ref: '#/channels/bookingContactChanged'
+    description: "Published by the shipper's contact edit, once per real change."
   publishBookingIssueOpened:
     action: send
     channel:
@@ -1424,6 +1437,11 @@ components:
       title: Paid waiting started
       payload:
         $ref: '../schemas/events/booking.waiting_started.json'
+    bookingContactChanged:
+      name: booking.contact_changed
+      title: Haul contact changed
+      payload:
+        $ref: '../schemas/events/booking.contact_changed.json'
     bookingIssueOpened:
       name: booking.issue_opened
       title: Issue opened

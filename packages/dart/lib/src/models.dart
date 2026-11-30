@@ -1474,6 +1474,8 @@ class BookingUpdated {
 }
 
 enum BookingChange {
+    @JsonValue("contact_changed")
+    CONTACT_CHANGED,
     @JsonValue("issue_opened")
     ISSUE_OPENED,
     @JsonValue("issue_resolved")
@@ -1483,6 +1485,7 @@ enum BookingChange {
 }
 
 final bookingChangeValues = EnumValues({
+    "contact_changed": BookingChange.CONTACT_CHANGED,
     "issue_opened": BookingChange.ISSUE_OPENED,
     "issue_resolved": BookingChange.ISSUE_RESOLVED,
     "waiting_started": BookingChange.WAITING_STARTED

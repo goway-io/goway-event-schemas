@@ -6,6 +6,7 @@
     "booking.amount_settled": "BookingAmountSettled",
     "booking.cancelled": "BookingCancelled",
     "booking.completed": "BookingCompleted",
+    "booking.contact_changed": "BookingContactChanged",
     "booking.created": "BookingCreated",
     "booking.eta_updated": "BookingEtaUpdated",
     "booking.issue_opened": "BookingIssueOpened",
@@ -711,7 +712,8 @@
       "enum": [
         "issue_opened",
         "issue_resolved",
-        "waiting_started"
+        "waiting_started",
+        "contact_changed"
       ]
     },
     "BookingCompleted": {
@@ -895,6 +897,72 @@
         "type",
         "data",
         "ts"
+      ]
+    },
+    "BookingContactChanged": {
+      "title": "BookingContactChanged",
+      "description": "The shipper named someone else to hand over or receive the cargo of a booked haul. Carries no name or phone: the booking has them.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "booking_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "load_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "load_code": {
+          "type": "string"
+        },
+        "shipper_org_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "shipper_user_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The person who posted the load."
+        },
+        "carrier_org_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "driver_user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "stop": {
+          "$ref": "#/definitions/ContactStop"
+        },
+        "changed_by": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Who changed it."
+        },
+        "changed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "event_id",
+        "booking_id",
+        "load_id",
+        "load_code",
+        "shipper_org_id",
+        "shipper_user_id",
+        "carrier_org_id",
+        "driver_user_id",
+        "stop",
+        "changed_by",
+        "changed_at"
       ]
     },
     "BookingCreated": {
@@ -2389,6 +2457,14 @@
           },
           "uniqueItems": true,
           "description": "The organization's members, so a consumer can act on each without its own member list."
+        },
+        "verified_since": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "When the organization was first approved, kept through a later expiry or re-review; null before the first approval. Absent from events older than 2026-12."
         }
       },
       "required": [
@@ -2956,6 +3032,15 @@
         "offer_grace_seconds",
         "location_sample_seconds"
       ]
+    },
+    "ContactStop": {
+      "title": "ContactStop",
+      "type": "string",
+      "enum": [
+        "pickup",
+        "dropoff"
+      ],
+      "description": "Whose contact changed: `pickup` who hands the cargo over, `dropoff` who receives it."
     },
     "DevicePlatform": {
       "title": "DevicePlatform",
@@ -3718,6 +3803,15 @@
         "carrier",
         "shipper"
       ]
+    },
+    "KeptSessionSide": {
+      "title": "KeptSessionSide",
+      "type": "string",
+      "enum": [
+        "carrier",
+        "shipper"
+      ],
+      "description": "The side that install works on, always with `except_installation_id`. A driver stays on their line only when it is `carrier`."
     },
     "Kicked": {
       "title": "Kicked",
@@ -7074,7 +7168,7 @@
         "deleted",
         "blocked"
       ],
-      "description": "Why every session of the user was closed. An operator's own note on a block stays with staff."
+      "description": "Why the sessions were closed. An operator's own note on a block stays with staff."
     },
     "SessionStarted": {
       "title": "SessionStarted",
@@ -7904,7 +7998,7 @@
     },
     "UserSessionRevoked": {
       "title": "UserSessionRevoked",
-      "description": "Every session of the account was closed; each app must sign in again.",
+      "description": "The sessions of the account were closed; each app must sign in again, all but the one it names.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -7919,6 +8013,14 @@
         },
         "reason": {
           "$ref": "#/definitions/SessionRevokedReason"
+        },
+        "except_installation_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The app install whose session goes on: the one the password or the number was changed from. Its sockets stay. Absent when every session closed."
+        },
+        "except_side": {
+          "$ref": "#/definitions/KeptSessionSide"
         }
       },
       "required": [
@@ -8087,6 +8189,46 @@
       ],
       "description": "How the vehicle is loaded."
     },
+    "VehiclePhotoCard": {
+      "title": "VehiclePhotoCard",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "side": {
+          "$ref": "#/definitions/VehiclePhotoSide"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Public address, without an expiry."
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "side",
+        "url",
+        "width",
+        "height"
+      ]
+    },
+    "VehiclePhotoSide": {
+      "title": "VehiclePhotoSide",
+      "type": "string",
+      "enum": [
+        "front",
+        "back",
+        "side",
+        "inside"
+      ],
+      "description": "What it shows; `inside` is the body."
+    },
     "VehicleRemoved": {
       "title": "VehicleRemoved",
       "description": "A fleet vehicle was removed.",
@@ -8222,6 +8364,14 @@
         },
         "status": {
           "$ref": "#/definitions/VehicleStatus"
+        },
+        "photos": {
+          "type": "array",
+          "maxItems": 4,
+          "description": "The truck as its clients see it: public copies of the last approved photos, one per side. Empty until the first are made. Absent from events older than 2026-12, which a consumer reads as no change.",
+          "items": {
+            "$ref": "#/definitions/VehiclePhotoCard"
+          }
         }
       },
       "required": [

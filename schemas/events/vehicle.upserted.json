@@ -127,6 +127,48 @@
         "expired"
       ],
       "description": "The truck's own review: `none` until its papers are sent, `pending`, `approved`, `rejected`, or `expired` when an approved paper ran out. Only `approved` works."
+    },
+    "photos": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "The truck as its clients see it: public copies of the last approved photos, one per side. Empty until the first are made. Absent from events older than 2026-12, which a consumer reads as no change.",
+      "items": {
+        "title": "VehiclePhotoCard",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "side": {
+            "title": "VehiclePhotoSide",
+            "type": "string",
+            "enum": [
+              "front",
+              "back",
+              "side",
+              "inside"
+            ],
+            "description": "What it shows; `inside` is the body."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public address, without an expiry."
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "side",
+          "url",
+          "width",
+          "height"
+        ]
+      }
     }
   },
   "required": [

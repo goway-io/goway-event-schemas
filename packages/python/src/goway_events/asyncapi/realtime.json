@@ -3162,7 +3162,8 @@
          "enum": [
           "issue_opened",
           "issue_resolved",
-          "waiting_started"
+          "waiting_started",
+          "contact_changed"
          ]
         },
         "issue_id": {

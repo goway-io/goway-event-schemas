@@ -1089,6 +1089,7 @@ Map<String, dynamic> _$BookingUpdatedToJson(BookingUpdated instance) =>
     };
 
 const _$BookingChangeEnumMap = {
+  BookingChange.CONTACT_CHANGED: 'contact_changed',
   BookingChange.ISSUE_OPENED: 'issue_opened',
   BookingChange.ISSUE_RESOLVED: 'issue_resolved',
   BookingChange.WAITING_STARTED: 'waiting_started',

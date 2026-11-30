@@ -5,7 +5,7 @@ from enum import StrEnum
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
+from pydantic import AnyUrl, AwareDatetime, BaseModel, ConfigDict, Field, RootModel
 
 
 class GowayEventSchemas(RootModel[Any]):
@@ -155,6 +155,7 @@ class BookingChange(StrEnum):
     ISSUE_OPENED = "issue_opened"
     ISSUE_RESOLVED = "issue_resolved"
     WAITING_STARTED = "waiting_started"
+    CONTACT_CHANGED = "contact_changed"
 
 
 class BookingReturnLoads(BaseModel):
@@ -537,6 +538,15 @@ class ConnectionConfig(BaseModel):
     """
     Seconds between durable GPS samples.
     """
+
+
+class ContactStop(StrEnum):
+    """
+    Whose contact changed: `pickup` who hands the cargo over, `dropoff` who receives it.
+    """
+
+    PICKUP = "pickup"
+    DROPOFF = "dropoff"
 
 
 class DevicePlatform(StrEnum):
@@ -937,6 +947,15 @@ class IssueResolution(StrEnum):
 
 
 class IssueSide(StrEnum):
+    CARRIER = "carrier"
+    SHIPPER = "shipper"
+
+
+class KeptSessionSide(StrEnum):
+    """
+    The side that install works on, always with `except_installation_id`. A driver stays on their line only when it is `carrier`.
+    """
+
     CARRIER = "carrier"
     SHIPPER = "shipper"
 
@@ -2277,7 +2296,7 @@ class SearchProgressFrame(BaseModel):
 
 class SessionRevokedReason(StrEnum):
     """
-    Why every session of the user was closed. An operator's own note on a block stays with staff.
+    Why the sessions were closed. An operator's own note on a block stays with staff.
     """
 
     PASSWORD_CHANGE = "password_change"
@@ -2758,7 +2777,7 @@ class UserLogin(BaseModel):
 
 class UserSessionRevoked(BaseModel):
     """
-    Every session of the account was closed; each app must sign in again.
+    The sessions of the account were closed; each app must sign in again, all but the one it names.
     """
 
     model_config = ConfigDict(
@@ -2770,6 +2789,11 @@ class UserSessionRevoked(BaseModel):
     """
     user_id: UUID
     reason: SessionRevokedReason
+    except_installation_id: Annotated[str | None, Field(min_length=1)] = None
+    """
+    The app install whose session goes on: the one the password or the number was changed from. Its sockets stay. Absent when every session closed.
+    """
+    except_side: KeptSessionSide | None = None
 
 
 class UserSessionsClosed(BaseModel):
@@ -2879,6 +2903,17 @@ class VehicleLoadingMethod(StrEnum):
     BOTH = "both"
 
 
+class VehiclePhotoSide(StrEnum):
+    """
+    What it shows; `inside` is the body.
+    """
+
+    FRONT = "front"
+    BACK = "back"
+    SIDE = "side"
+    INSIDE = "inside"
+
+
 class VehicleRemoved(BaseModel):
     """
     A fleet vehicle was removed.
@@ -2905,64 +2940,6 @@ class VehicleStatus(StrEnum):
     APPROVED = "approved"
     REJECTED = "rejected"
     EXPIRED = "expired"
-
-
-class VehicleUpserted(BaseModel):
-    """
-    A fleet vehicle was added or changed; the whole vehicle is sent every time. `status` is the truck's review; an event without it, from before trucks were reviewed one by one, reads as `approved`.
-    """
-
-    model_config = ConfigDict(
-        extra="ignore",
-    )
-    event_id: UUID
-    """
-    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
-    """
-    vehicle_id: UUID
-    org_id: UUID
-    plate_number: str
-    """
-    Normalized plate: no spaces, upper case.
-    """
-    truck_class: str
-    """
-    Truck class code from the reference list.
-    """
-    capabilities: list[str]
-    """
-    Capability codes: rear_ramp, open_top, side_curtain, tail_lift, refrigerated.
-    """
-    loading_method: VehicleLoadingMethod
-    capacity_kg: Annotated[int | None, Field(ge=0)]
-    """
-    Payload in kilograms; null when not given.
-    """
-    brand: Annotated[str | None, Field(max_length=40)] = None
-    """
-    Make, as the driver entered it.
-    """
-    model: Annotated[str | None, Field(max_length=60)] = None
-    """
-    Model, as the driver entered it.
-    """
-    color: VehicleColor | None = None
-    """
-    Body colour code; apps name it in their language.
-    """
-    year: Annotated[int | None, Field(ge=1970, le=2100)] = None
-    """
-    Year of manufacture.
-    """
-    volume_m3: Annotated[float | None, Field(gt=0.0, le=200.0)] = None
-    """
-    Body volume in m³.
-    """
-    updated_at: AwareDatetime
-    """
-    When the vehicle was saved. ISO 8601 with offset, as Python's `isoformat()` writes it.
-    """
-    status: VehicleStatus | None = None
 
 
 class VerificationStatus(StrEnum):
@@ -3520,6 +3497,36 @@ class BookingCompletedFrame(BaseModel):
     """
 
 
+class BookingContactChanged(BaseModel):
+    """
+    The shipper named someone else to hand over or receive the cargo of a booked haul. Carries no name or phone: the booking has them.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    booking_id: UUID
+    load_id: UUID
+    load_code: str
+    shipper_org_id: UUID
+    shipper_user_id: UUID
+    """
+    The person who posted the load.
+    """
+    carrier_org_id: UUID
+    driver_user_id: UUID
+    stop: ContactStop
+    changed_by: UUID
+    """
+    Who changed it.
+    """
+    changed_at: AwareDatetime
+
+
 class BookingCreated(BaseModel):
     """
     A load was booked. Two paths: an accepted offer, or an instant claim from dispatch, which adds `source: instant`.
@@ -4040,6 +4047,10 @@ class CarrierVerificationChanged(BaseModel):
     user_ids: list[UUID] | None = None
     """
     The organization's members, so a consumer can act on each without its own member list.
+    """
+    verified_since: AwareDatetime | None = None
+    """
+    When the organization was first approved, kept through a later expiry or re-review; null before the first approval. Absent from events older than 2026-12.
     """
 
 
@@ -5085,6 +5096,81 @@ class SupportTicketReplied(BaseModel):
     Who opened the ticket.
     """
     status: TicketReplyStatus
+
+
+class VehiclePhotoCard(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    side: VehiclePhotoSide
+    url: AnyUrl
+    """
+    Public address, without an expiry.
+    """
+    width: Annotated[int, Field(ge=1)]
+    height: Annotated[int, Field(ge=1)]
+
+
+class VehicleUpserted(BaseModel):
+    """
+    A fleet vehicle was added or changed; the whole vehicle is sent every time. `status` is the truck's review; an event without it, from before trucks were reviewed one by one, reads as `approved`.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    vehicle_id: UUID
+    org_id: UUID
+    plate_number: str
+    """
+    Normalized plate: no spaces, upper case.
+    """
+    truck_class: str
+    """
+    Truck class code from the reference list.
+    """
+    capabilities: list[str]
+    """
+    Capability codes: rear_ramp, open_top, side_curtain, tail_lift, refrigerated.
+    """
+    loading_method: VehicleLoadingMethod
+    capacity_kg: Annotated[int | None, Field(ge=0)]
+    """
+    Payload in kilograms; null when not given.
+    """
+    brand: Annotated[str | None, Field(max_length=40)] = None
+    """
+    Make, as the driver entered it.
+    """
+    model: Annotated[str | None, Field(max_length=60)] = None
+    """
+    Model, as the driver entered it.
+    """
+    color: VehicleColor | None = None
+    """
+    Body colour code; apps name it in their language.
+    """
+    year: Annotated[int | None, Field(ge=1970, le=2100)] = None
+    """
+    Year of manufacture.
+    """
+    volume_m3: Annotated[float | None, Field(gt=0.0, le=200.0)] = None
+    """
+    Body volume in m³.
+    """
+    updated_at: AwareDatetime
+    """
+    When the vehicle was saved. ISO 8601 with offset, as Python's `isoformat()` writes it.
+    """
+    status: VehicleStatus | None = None
+    photos: Annotated[list[VehiclePhotoCard] | None, Field(max_length=4)] = None
+    """
+    The truck as its clients see it: public copies of the last approved photos, one per side. Empty until the first are made. Absent from events older than 2026-12, which a consumer reads as no change.
+    """
 
 
 class VerificationChanged(BaseModel):

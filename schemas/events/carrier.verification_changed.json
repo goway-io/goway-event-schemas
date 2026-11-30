@@ -33,6 +33,14 @@
       },
       "uniqueItems": true,
       "description": "The organization's members, so a consumer can act on each without its own member list."
+    },
+    "verified_since": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "When the organization was first approved, kept through a later expiry or re-review; null before the first approval. Absent from events older than 2026-12."
     }
   },
   "required": [

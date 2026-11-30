@@ -1,0 +1,7 @@
+{
+  "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+  "user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+  "reason": "password_change",
+  "except_installation_id": "50161dc317c29ff9e1b23525582357ef",
+  "except_side": "carrier"
+}

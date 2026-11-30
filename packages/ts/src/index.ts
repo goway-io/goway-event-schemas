@@ -46,7 +46,7 @@ export type PaymentMethod = "cash" | "transfer" | "card" | "mixed";
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "BookingChange".
  */
-export type BookingChange = "issue_opened" | "issue_resolved" | "waiting_started";
+export type BookingChange = "issue_opened" | "issue_resolved" | "waiting_started" | "contact_changed";
 /**
  * Who closed the haul: `carrier` when the driver finishes it at the drop-off, `system` for the auto-complete sweep.
  *
@@ -54,6 +54,13 @@ export type BookingChange = "issue_opened" | "issue_resolved" | "waiting_started
  * via the `definition` "CompletedBy".
  */
 export type CompletedBy = "carrier" | "shipper" | "operator" | "system";
+/**
+ * Whose contact changed: `pickup` who hands the cargo over, `dropoff` who receives it.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "ContactStop".
+ */
+export type ContactStop = "pickup" | "dropoff";
 /**
  * Present only for an instant claim from dispatch; an accepted offer leaves it out.
  *
@@ -197,6 +204,13 @@ export type IneligibleReason = "debt" | "subscription";
  */
 export type InterestTargetKind = "service" | "region";
 /**
+ * The side that install works on, always with `except_installation_id`. A driver stays on their line only when it is `carrier`.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "KeptSessionSide".
+ */
+export type KeptSessionSide = "carrier" | "shipper";
+/**
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "LoadChangedField".
  */
@@ -316,7 +330,7 @@ export type ServerFrame =
  */
 export type SupportAuthor = "user" | "operator";
 /**
- * Why every session of the user was closed. An operator's own note on a block stays with staff.
+ * Why the sessions were closed. An operator's own note on a block stays with staff.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "SessionRevokedReason".
@@ -364,6 +378,13 @@ export type VehicleColor =
  * via the `definition` "VehicleLoadingMethod".
  */
 export type VehicleLoadingMethod = "top" | "rear" | "both";
+/**
+ * What it shows; `inside` is the body.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "VehiclePhotoSide".
+ */
+export type VehiclePhotoSide = "front" | "back" | "side" | "inside";
 /**
  * Whose wallet: a carrier's stops instant offers past the debt limit; a shipper's stops posting new loads at any debt.
  *
@@ -792,6 +813,34 @@ export interface BookingCompletedFrame {
    * When the server sent the frame, RFC 3339 UTC.
    */
   ts: string;
+}
+/**
+ * The shipper named someone else to hand over or receive the cargo of a booked haul. Carries no name or phone: the booking has them.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "BookingContactChanged".
+ */
+export interface BookingContactChanged {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  booking_id: string;
+  load_id: string;
+  load_code: string;
+  shipper_org_id: string;
+  /**
+   * The person who posted the load.
+   */
+  shipper_user_id: string;
+  carrier_org_id: string;
+  driver_user_id: string;
+  stop: ContactStop;
+  /**
+   * Who changed it.
+   */
+  changed_by: string;
+  changed_at: string;
 }
 /**
  * A load was booked. Two paths: an accepted offer, or an instant claim from dispatch, which adds `source: instant`.
@@ -1517,6 +1566,10 @@ export interface CarrierVerificationChanged {
    * The organization's members, so a consumer can act on each without its own member list.
    */
   user_ids?: string[];
+  /**
+   * When the organization was first approved, kept through a later expiry or re-review; null before the first approval. Absent from events older than 2026-12.
+   */
+  verified_since?: string | null;
 }
 /**
  * A message was written in a haul's chat between the driver and the shipper. Realtime shows it at once; notify pushes it to whoever is not looking.
@@ -4307,7 +4360,7 @@ export interface UserLogin {
   at: string;
 }
 /**
- * Every session of the account was closed; each app must sign in again.
+ * The sessions of the account were closed; each app must sign in again, all but the one it names.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "UserSessionRevoked".
@@ -4319,6 +4372,11 @@ export interface UserSessionRevoked {
   event_id: string;
   user_id: string;
   reason: SessionRevokedReason;
+  /**
+   * The app install whose session goes on: the one the password or the number was changed from. Its sockets stay. Absent when every session closed.
+   */
+  except_installation_id?: string;
+  except_side?: KeptSessionSide;
 }
 /**
  * Some of the account's sessions were closed from another device; those installs must sign in again.
@@ -4399,6 +4457,19 @@ export interface UserUpdated {
   updated_at: string;
 }
 /**
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "VehiclePhotoCard".
+ */
+export interface VehiclePhotoCard {
+  side: VehiclePhotoSide;
+  /**
+   * Public address, without an expiry.
+   */
+  url: string;
+  width: number;
+  height: number;
+}
+/**
  * A fleet vehicle was removed.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
@@ -4467,6 +4538,17 @@ export interface VehicleUpserted {
    */
   updated_at: string;
   status?: VehicleStatus;
+  /**
+   * The truck as its clients see it: public copies of the last approved photos, one per side. Empty until the first are made. Absent from events older than 2026-12, which a consumer reads as no change.
+   *
+   * @maxItems 4
+   */
+  photos?:
+    | []
+    | [VehiclePhotoCard]
+    | [VehiclePhotoCard, VehiclePhotoCard]
+    | [VehiclePhotoCard, VehiclePhotoCard, VehiclePhotoCard]
+    | [VehiclePhotoCard, VehiclePhotoCard, VehiclePhotoCard, VehiclePhotoCard];
 }
 /**
  * A wallet's automatic top-up switched itself off: the bank declined it too many times in a row, or its card was removed.

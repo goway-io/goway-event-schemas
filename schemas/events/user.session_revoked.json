@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "UserSessionRevoked",
-  "description": "Every session of the account was closed; each app must sign in again.",
+  "description": "The sessions of the account were closed; each app must sign in again, all but the one it names.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -24,7 +24,21 @@
         "deleted",
         "blocked"
       ],
-      "description": "Why every session of the user was closed. An operator's own note on a block stays with staff."
+      "description": "Why the sessions were closed. An operator's own note on a block stays with staff."
+    },
+    "except_installation_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The app install whose session goes on: the one the password or the number was changed from. Its sockets stay. Absent when every session closed."
+    },
+    "except_side": {
+      "title": "KeptSessionSide",
+      "type": "string",
+      "enum": [
+        "carrier",
+        "shipper"
+      ],
+      "description": "The side that install works on, always with `except_installation_id`. A driver stays on their line only when it is `carrier`."
     }
   },
   "required": [

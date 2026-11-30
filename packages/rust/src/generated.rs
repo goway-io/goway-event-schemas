@@ -457,6 +457,8 @@ pub enum BookingChange {
     IssueResolved,
     #[serde(rename = "waiting_started")]
     WaitingStarted,
+    #[serde(rename = "contact_changed")]
+    ContactChanged,
 }
 impl ::std::fmt::Display for BookingChange {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
@@ -464,6 +466,7 @@ impl ::std::fmt::Display for BookingChange {
             Self::IssueOpened => f.write_str("issue_opened"),
             Self::IssueResolved => f.write_str("issue_resolved"),
             Self::WaitingStarted => f.write_str("waiting_started"),
+            Self::ContactChanged => f.write_str("contact_changed"),
         }
     }
 }
@@ -474,6 +477,7 @@ impl ::std::str::FromStr for BookingChange {
             "issue_opened" => Ok(Self::IssueOpened),
             "issue_resolved" => Ok(Self::IssueResolved),
             "waiting_started" => Ok(Self::WaitingStarted),
+            "contact_changed" => Ok(Self::ContactChanged),
             _ => Err("invalid value".into()),
         }
     }
@@ -598,6 +602,24 @@ pub struct BookingCompletedFrame {
     pub ts: ::chrono::DateTime<::chrono::offset::Utc>,
     #[serde(rename = "type")]
     pub type_: ::std::string::String,
+}
+#[doc = "The shipper named someone else to hand over or receive the cargo of a booked haul. Carries no name or phone: the booking has them."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct BookingContactChanged {
+    pub booking_id: ::uuid::Uuid,
+    pub carrier_org_id: ::uuid::Uuid,
+    pub changed_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "Who changed it."]
+    pub changed_by: ::uuid::Uuid,
+    pub driver_user_id: ::uuid::Uuid,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    pub load_code: ::std::string::String,
+    pub load_id: ::uuid::Uuid,
+    pub shipper_org_id: ::uuid::Uuid,
+    #[doc = "The person who posted the load."]
+    pub shipper_user_id: ::uuid::Uuid,
+    pub stop: ContactStop,
 }
 #[doc = "A load was booked. Two paths: an accepted offer, or an instant claim from dispatch, which adds `source: instant`."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -1623,6 +1645,9 @@ pub struct CarrierVerificationChanged {
     #[doc = "The organization's members, so a consumer can act on each without its own member list."]
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub user_ids: ::std::option::Option<::std::vec::Vec<::uuid::Uuid>>,
+    #[doc = "When the organization was first approved, kept through a later expiry or re-review; null before the first approval. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub verified_since: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
 }
 #[doc = "One priced line of the haul."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -2038,6 +2063,44 @@ pub struct ConnectionConfig {
     pub offer_grace_seconds: u64,
     #[doc = "Seconds a driver has to answer an offer."]
     pub offer_ttl_seconds: u64,
+}
+#[doc = "Whose contact changed: `pickup` who hands the cargo over, `dropoff` who receives it."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum ContactStop {
+    #[serde(rename = "pickup")]
+    Pickup,
+    #[serde(rename = "dropoff")]
+    Dropoff,
+}
+impl ::std::fmt::Display for ContactStop {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Pickup => f.write_str("pickup"),
+            Self::Dropoff => f.write_str("dropoff"),
+        }
+    }
+}
+impl ::std::str::FromStr for ContactStop {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "pickup" => Ok(Self::Pickup),
+            "dropoff" => Ok(Self::Dropoff),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ContactStop {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ContactStop {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
 }
 #[doc = "`DevicePlatform`"]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -2849,6 +2912,44 @@ impl ::std::convert::TryFrom<&str> for IssueSide {
     }
 }
 impl ::std::convert::TryFrom<::std::string::String> for IssueSide {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+#[doc = "The side that install works on, always with `except_installation_id`. A driver stays on their line only when it is `carrier`."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum KeptSessionSide {
+    #[serde(rename = "carrier")]
+    Carrier,
+    #[serde(rename = "shipper")]
+    Shipper,
+}
+impl ::std::fmt::Display for KeptSessionSide {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Carrier => f.write_str("carrier"),
+            Self::Shipper => f.write_str("shipper"),
+        }
+    }
+}
+impl ::std::str::FromStr for KeptSessionSide {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "carrier" => Ok(Self::Carrier),
+            "shipper" => Ok(Self::Shipper),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for KeptSessionSide {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for KeptSessionSide {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
         value.parse()
@@ -5839,7 +5940,7 @@ pub enum ServerFrame {
         ts: ::chrono::DateTime<::chrono::offset::Utc>,
     },
 }
-#[doc = "Why every session of the user was closed. An operator's own note on a block stays with staff."]
+#[doc = "Why the sessions were closed. An operator's own note on a block stays with staff."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum SessionRevokedReason {
     #[serde(rename = "password_change")]
@@ -6540,13 +6641,64 @@ pub struct UserLogin {
     pub platform: ::std::option::Option<DevicePlatform>,
     pub user_id: ::uuid::Uuid,
 }
-#[doc = "Every session of the account was closed; each app must sign in again."]
+#[doc = "The sessions of the account were closed; each app must sign in again, all but the one it names."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct UserSessionRevoked {
     #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
     pub event_id: ::uuid::Uuid,
+    #[doc = "The app install whose session goes on: the one the password or the number was changed from. Its sockets stay. Absent when every session closed."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub except_installation_id: ::std::option::Option<UserSessionRevokedExceptInstallationId>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub except_side: ::std::option::Option<KeptSessionSide>,
     pub reason: SessionRevokedReason,
     pub user_id: ::uuid::Uuid,
+}
+#[doc = "The app install whose session goes on: the one the password or the number was changed from. Its sockets stay. Absent when every session closed."]
+#[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct UserSessionRevokedExceptInstallationId(::std::string::String);
+impl ::std::ops::Deref for UserSessionRevokedExceptInstallationId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<UserSessionRevokedExceptInstallationId> for ::std::string::String {
+    fn from(value: UserSessionRevokedExceptInstallationId) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for UserSessionRevokedExceptInstallationId {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() < 1usize {
+            return Err("shorter than 1 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for UserSessionRevokedExceptInstallationId {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for UserSessionRevokedExceptInstallationId {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for UserSessionRevokedExceptInstallationId {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+    }
 }
 #[doc = "Some of the account's sessions were closed from another device; those installs must sign in again."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -6719,6 +6871,61 @@ impl ::std::convert::TryFrom<::std::string::String> for VehicleLoadingMethod {
         value.parse()
     }
 }
+#[doc = "`VehiclePhotoCard`"]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct VehiclePhotoCard {
+    pub height: ::std::num::NonZeroU64,
+    pub side: VehiclePhotoSide,
+    #[doc = "Public address, without an expiry."]
+    pub url: ::std::string::String,
+    pub width: ::std::num::NonZeroU64,
+}
+#[doc = "What it shows; `inside` is the body."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum VehiclePhotoSide {
+    #[serde(rename = "front")]
+    Front,
+    #[serde(rename = "back")]
+    Back,
+    #[serde(rename = "side")]
+    Side,
+    #[serde(rename = "inside")]
+    Inside,
+}
+impl ::std::fmt::Display for VehiclePhotoSide {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Front => f.write_str("front"),
+            Self::Back => f.write_str("back"),
+            Self::Side => f.write_str("side"),
+            Self::Inside => f.write_str("inside"),
+        }
+    }
+}
+impl ::std::str::FromStr for VehiclePhotoSide {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "front" => Ok(Self::Front),
+            "back" => Ok(Self::Back),
+            "side" => Ok(Self::Side),
+            "inside" => Ok(Self::Inside),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for VehiclePhotoSide {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for VehiclePhotoSide {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 #[doc = "A fleet vehicle was removed."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct VehicleRemoved {
@@ -6798,6 +7005,9 @@ pub struct VehicleUpserted {
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub model: ::std::option::Option<VehicleUpsertedModel>,
     pub org_id: ::uuid::Uuid,
+    #[doc = "The truck as its clients see it: public copies of the last approved photos, one per side. Empty until the first are made. Absent from events older than 2026-12, which a consumer reads as no change."]
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub photos: ::std::vec::Vec<VehiclePhotoCard>,
     #[doc = "Normalized plate: no spaces, upper case."]
     pub plate_number: ::std::string::String,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
