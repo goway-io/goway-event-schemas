@@ -1,0 +1,10 @@
+{
+  "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+  "user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+  "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e0a",
+  "region_source": "gps",
+  "free_at": "2026-12-03T08:05:00+00:00",
+  "home_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
+  "mode": "auto_home",
+  "changed_at": "2026-12-03T08:05:00.123456+00:00"
+}

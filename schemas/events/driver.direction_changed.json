@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DriverDirectionChanged",
+  "description": "The directions a driver takes loads in now changed: where they are free, their line or their home moved. Last write wins by `changed_at`.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "region_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "Where the driver is free now (R); null when it is unknown."
+    },
+    "region_source": {
+      "anyOf": [
+        {
+          "title": "RegionSource",
+          "type": "string",
+          "enum": [
+            "haul",
+            "plan",
+            "gps"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where `region_id` comes from: the drop-off of the haul under way, of the last booked plan, or the sticky GPS region; null when it is unknown."
+    },
+    "free_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "When the driver is free in `region_id`: the haul's or plan's end, or now."
+    },
+    "home_region_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "The home used for the rules."
+    },
+    "mode": {
+      "title": "DirectionMode",
+      "type": "string",
+      "enum": [
+        "line",
+        "return",
+        "auto_home",
+        "line_return",
+        "none",
+        "unknown"
+      ],
+      "description": "Which rule gave the directions: on the line's start (`line`) or end (`return`), outside the line and away from home (`auto_home`), at home or with no home known (`line_return`, towards both ends), no line and nothing to do (`none`), or the region unknown (`unknown`, the saved line's own directions)."
+    },
+    "directions": {
+      "type": "array",
+      "items": {
+        "title": "Direction",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from_region_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_region_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "from_region_id",
+          "to_region_id"
+        ]
+      },
+      "maxItems": 4,
+      "description": "Lanes the driver takes loads in, outbound first; empty for `none`."
+    },
+    "changed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "event_id",
+    "user_id",
+    "region_id",
+    "region_source",
+    "free_at",
+    "home_region_id",
+    "mode",
+    "directions",
+    "changed_at"
+  ]
+}

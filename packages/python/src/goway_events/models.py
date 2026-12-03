@@ -17,6 +17,15 @@ class AccountType(StrEnum):
     BUSINESS = "business"
 
 
+class ArrivalStop(StrEnum):
+    """
+    `pickup` while the driver is on the way to load, `dropoff` while the cargo is on the truck.
+    """
+
+    PICKUP = "pickup"
+    DROPOFF = "dropoff"
+
+
 class Auth(BaseModel):
     """
     The first frame on a new socket, within five seconds: the access token.
@@ -148,6 +157,33 @@ class BoardSubscribedFrame(BaseModel):
     ts: AwareDatetime
     """
     When the server sent the frame, RFC 3339 UTC.
+    """
+
+
+class BookingArrivalDetected(BaseModel):
+    """
+    The driver's location came within the arrival radius of the haul's next stop before they said they arrived. The app asks "Have you arrived?"; nothing moves the haul by itself.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    booking_id: UUID
+    load_id: UUID
+    driver_user_id: UUID
+    carrier_org_id: UUID
+    stop: ArrivalStop
+    distance_m: Annotated[int, Field(ge=0)]
+    """
+    Metres from the fix to the stop.
+    """
+    detected_at: AwareDatetime
+    """
+    When the fix was taken.
     """
 
 
@@ -591,6 +627,27 @@ class DeviceRemoved(BaseModel):
     """
 
 
+class Direction(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    from_region_id: UUID
+    to_region_id: UUID
+
+
+class DirectionMode(StrEnum):
+    """
+    Which rule gave the directions: on the line's start (`line`) or end (`return`), outside the line and away from home (`auto_home`), at home or with no home known (`line_return`, towards both ends), no line and nothing to do (`none`), or the region unknown (`unknown`, the saved line's own directions).
+    """
+
+    LINE = "line"
+    RETURN = "return"
+    AUTO_HOME = "auto_home"
+    LINE_RETURN = "line_return"
+    NONE = "none"
+    UNKNOWN = "unknown"
+
+
 class DispatchExhausted(BaseModel):
     """
     An instant search ran for the whole search window and no driver took the load. The search goes on; the shipper is told so they can raise the price, move the pickup or cancel.
@@ -685,6 +742,35 @@ class DocumentKind(StrEnum):
     TECH_PASSPORT = "tech_passport"
     VEHICLE_PHOTO = "vehicle_photo"
     POWER_OF_ATTORNEY = "power_of_attorney"
+
+
+class DriverHomeInferred(BaseModel):
+    """
+    The nights of the last weeks name one region as a driver's home.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    user_id: UUID
+    region_id: UUID
+    """
+    Where the driver spends most nights.
+    """
+    nights: Annotated[int, Field(ge=0)]
+    """
+    Nights with a known region in the window.
+    """
+    share: Annotated[float, Field(ge=0.0, le=1.0)]
+    """
+    Share of those nights spent in `region_id`.
+    """
+    window_days: Annotated[int, Field(ge=1)]
+    inferred_at: AwareDatetime
 
 
 class DriverLocation(BaseModel):
@@ -925,6 +1011,12 @@ class GoOnlineFrame(BaseModel):
     data: GoOnline
 
 
+class HomeSource(StrEnum):
+    PROFILE = "profile"
+    AUTO = "auto"
+    MANUAL = "manual"
+
+
 class IneligibleReason(StrEnum):
     DEBT = "debt"
     SUBSCRIPTION = "subscription"
@@ -1040,6 +1132,45 @@ class LoadExpired(BaseModel):
     """
 
 
+class LoadMatched(BaseModel):
+    """
+    A load was posted that fits these drivers' directions and trucks; each is told by push, within their limits.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    load_id: UUID
+    from_region_id: UUID
+    to_region_id: UUID
+    plan: bool
+    """
+    A plan for a later pickup rather than an instant load.
+    """
+    truck_class: str
+    """
+    Truck class code from the reference list.
+    """
+    amount: Annotated[int | None, Field(ge=0)]
+    """
+    The load's price, whole so'm; null when it is negotiated.
+    """
+    currency: Annotated[str, Field(max_length=3, min_length=3)]
+    pickup_from: AwareDatetime | None
+    """
+    Start of the pickup window.
+    """
+    drivers: Annotated[list[UUID], Field(max_length=500, min_length=1)]
+    """
+    Drivers to tell; a big audience comes in several events.
+    """
+    matched_at: AwareDatetime
+
+
 class LoadPlanUnclaimed(BaseModel):
     """
     A plan is close to its pickup and no driver has booked it yet; the shipper is told they may raise the price. Once per load.
@@ -1114,6 +1245,53 @@ class LocationFrame(BaseModel):
     )
     type: Literal["location"]
     data: Location
+
+
+class LocationHealth(StrEnum):
+    """
+    Whether the system may send loads by itself: `ok` needs an "always" permission, precise location, location services on and a fresh fix.
+    """
+
+    OK = "ok"
+    STALE = "stale"
+    NO_PERMISSION = "no_permission"
+    APPROXIMATE = "approximate"
+    SERVICES_OFF = "services_off"
+
+
+class LocationLatest(BaseModel):
+    """
+    A driver's newest fix and whether the system may send them loads; published when a newer fix arrives or what the phone allows changes. Last write wins by `recorded_at`, then `reported_at`.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    user_id: UUID
+    recorded_at: AwareDatetime | None
+    """
+    When the phone recorded the newest real fix; null before the first one.
+    """
+    reported_at: AwareDatetime
+    """
+    When the batch carrying this state arrived.
+    """
+    lat: Annotated[float | None, Field(ge=-90.0, le=90.0)]
+    lng: Annotated[float | None, Field(ge=-180.0, le=180.0)]
+    accuracy_m: Annotated[float | None, Field(ge=0.0)]
+    health: LocationHealth
+    fresh_until: AwareDatetime | None
+    """
+    Past this the fix is stale (`location_fresh_minutes` after `recorded_at`); consumers treat the driver as `stale` from then on without another event.
+    """
+    region_id: UUID | None
+    """
+    The driver's sticky GPS region; null until the first one is known.
+    """
 
 
 class LocationSampled(BaseModel):
@@ -2193,6 +2371,16 @@ class RatingTarget(StrEnum):
     SHIPPER = "shipper"
 
 
+class RegionChangeReason(StrEnum):
+    """
+    `first`: the first region the driver was placed in; `depth`: a fix `region_stick_km` inside the new region; `dwell`: fixes there for `region_dwell_minutes`.
+    """
+
+    FIRST = "first"
+    DEPTH = "depth"
+    DWELL = "dwell"
+
+
 class RegionChanged(BaseModel):
     """
     An admin opened or closed a region for the marketplace.
@@ -2207,6 +2395,12 @@ class RegionChanged(BaseModel):
     """
     region_id: UUID
     is_active: bool
+
+
+class RegionSource(StrEnum):
+    HAUL = "haul"
+    PLAN = "plan"
+    GPS = "gps"
 
 
 class ReviewDecision(StrEnum):
@@ -4297,6 +4491,100 @@ class DeviceUpserted(BaseModel):
     When the app last uploaded its push registration; a registration not renewed for long is stale.
     """
     side: MembershipSide | None = None
+
+
+class DriverDirectionChanged(BaseModel):
+    """
+    The directions a driver takes loads in now changed: where they are free, their line or their home moved. Last write wins by `changed_at`.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    user_id: UUID
+    region_id: UUID | None
+    """
+    Where the driver is free now (R); null when it is unknown.
+    """
+    region_source: RegionSource | None
+    """
+    Where `region_id` comes from: the drop-off of the haul under way, of the last booked plan, or the sticky GPS region; null when it is unknown.
+    """
+    free_at: AwareDatetime | None
+    """
+    When the driver is free in `region_id`: the haul's or plan's end, or now.
+    """
+    home_region_id: UUID | None
+    """
+    The home used for the rules.
+    """
+    mode: DirectionMode
+    directions: Annotated[list[Direction], Field(max_length=4)]
+    """
+    Lanes the driver takes loads in, outbound first; empty for `none`.
+    """
+    changed_at: AwareDatetime
+
+
+class DriverHomeChanged(BaseModel):
+    """
+    A driver's home region changed: set by the driver, inferred from their nights, or first taken from the profile.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    user_id: UUID
+    home_region_id: UUID | None
+    """
+    Null when no home is known.
+    """
+    source: HomeSource | None
+    """
+    `manual` wins over `auto`; `profile` is the region the driver gave at sign-up.
+    """
+    changed_at: AwareDatetime
+
+
+class DriverRegionChanged(BaseModel):
+    """
+    A driver's sticky GPS region moved: they went deep enough into another region or stayed there long enough.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    user_id: UUID
+    region_id: UUID
+    """
+    The region the driver is in now.
+    """
+    previous_region_id: UUID | None
+    """
+    The region before; null for the driver's first region.
+    """
+    reason: RegionChangeReason
+    lat: Annotated[float, Field(ge=-90.0, le=90.0)]
+    """
+    The fix that moved the region.
+    """
+    lng: Annotated[float, Field(ge=-180.0, le=180.0)]
+    at: AwareDatetime
+    """
+    When the phone recorded that fix.
+    """
 
 
 class ErrorFrame(BaseModel):

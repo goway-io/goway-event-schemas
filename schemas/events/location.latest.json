@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LocationLatest",
+  "description": "A driver's newest fix and whether the system may send them loads; published when a newer fix arrives or what the phone allows changes. Last write wins by `recorded_at`, then `reported_at`.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "recorded_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "When the phone recorded the newest real fix; null before the first one."
+    },
+    "reported_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the batch carrying this state arrived."
+    },
+    "lat": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -90,
+      "maximum": 90
+    },
+    "lng": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -180,
+      "maximum": 180
+    },
+    "accuracy_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "health": {
+      "title": "LocationHealth",
+      "type": "string",
+      "enum": [
+        "ok",
+        "stale",
+        "no_permission",
+        "approximate",
+        "services_off"
+      ],
+      "description": "Whether the system may send loads by itself: `ok` needs an \"always\" permission, precise location, location services on and a fresh fix."
+    },
+    "fresh_until": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "Past this the fix is stale (`location_fresh_minutes` after `recorded_at`); consumers treat the driver as `stale` from then on without another event."
+    },
+    "region_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "The driver's sticky GPS region; null until the first one is known."
+    }
+  },
+  "required": [
+    "event_id",
+    "user_id",
+    "recorded_at",
+    "reported_at",
+    "lat",
+    "lng",
+    "accuracy_m",
+    "health",
+    "fresh_until",
+    "region_id"
+  ]
+}

@@ -4,6 +4,7 @@
   "x-subjects": {
     "booking.amount_claimed": "BookingAmountClaimed",
     "booking.amount_settled": "BookingAmountSettled",
+    "booking.arrival_detected": "BookingArrivalDetected",
     "booking.cancelled": "BookingCancelled",
     "booking.completed": "BookingCompleted",
     "booking.contact_changed": "BookingContactChanged",
@@ -33,17 +34,23 @@
     "device.upserted": "DeviceUpserted",
     "dispatch.exhausted": "DispatchExhausted",
     "dispatch.offered": "DispatchOffered",
+    "driver.direction_changed": "DriverDirectionChanged",
+    "driver.home_changed": "DriverHomeChanged",
+    "driver.home_inferred": "DriverHomeInferred",
     "driver.offer_filter_changed": "DriverOfferFilterChanged",
     "driver.offline": "DriverOffline",
     "driver.online": "DriverOnline",
+    "driver.region_changed": "DriverRegionChanged",
     "driver.stats_changed": "DriverStatsChanged",
     "earnings.released": "EarningsReleased",
     "interest.opened": "InterestOpened",
     "load.cancelled": "LoadCancelled",
     "load.expired": "LoadExpired",
+    "load.matched": "LoadMatched",
     "load.plan_unclaimed": "LoadPlanUnclaimed",
     "load.posted": "LoadPosted",
     "load.updated": "LoadUpdated",
+    "location.latest": "LocationLatest",
     "location.sampled": "LocationSampled",
     "market.lane_rates.published": "MarketLaneRatesPublished",
     "membership.created": "MembershipCreated",
@@ -145,6 +152,15 @@
         "individual",
         "business"
       ]
+    },
+    "ArrivalStop": {
+      "title": "ArrivalStop",
+      "type": "string",
+      "enum": [
+        "pickup",
+        "dropoff"
+      ],
+      "description": "`pickup` while the driver is on the way to load, `dropoff` while the cargo is on the truck."
     },
     "Auth": {
       "title": "Auth",
@@ -537,6 +553,58 @@
         "currency",
         "claim_side",
         "load_code"
+      ]
+    },
+    "BookingArrivalDetected": {
+      "title": "BookingArrivalDetected",
+      "description": "The driver's location came within the arrival radius of the haul's next stop before they said they arrived. The app asks \"Have you arrived?\"; nothing moves the haul by itself.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "booking_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "load_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "driver_user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "carrier_org_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "stop": {
+          "$ref": "#/definitions/ArrivalStop"
+        },
+        "distance_m": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Metres from the fix to the stop."
+        },
+        "detected_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the fix was taken."
+        }
+      },
+      "required": [
+        "event_id",
+        "booking_id",
+        "load_id",
+        "driver_user_id",
+        "carrier_org_id",
+        "stop",
+        "distance_m",
+        "detected_at"
       ]
     },
     "BookingCancelled": {
@@ -3167,6 +3235,38 @@
         "push_token"
       ]
     },
+    "Direction": {
+      "title": "Direction",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from_region_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "to_region_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "from_region_id",
+        "to_region_id"
+      ]
+    },
+    "DirectionMode": {
+      "title": "DirectionMode",
+      "type": "string",
+      "enum": [
+        "line",
+        "return",
+        "auto_home",
+        "line_return",
+        "none",
+        "unknown"
+      ],
+      "description": "Which rule gave the directions: on the line's start (`line`) or end (`return`), outside the line and away from home (`auto_home`), at home or with no home known (`line_return`, towards both ends), no line and nothing to do (`none`), or the region unknown (`unknown`, the saved line's own directions)."
+    },
     "DispatchExhausted": {
       "title": "DispatchExhausted",
       "description": "An instant search ran for the whole search window and no driver took the load. The search goes on; the shipper is told so they can raise the price, move the pickup or cancel.",
@@ -3328,6 +3428,181 @@
         "tech_passport",
         "vehicle_photo",
         "power_of_attorney"
+      ]
+    },
+    "DriverDirectionChanged": {
+      "title": "DriverDirectionChanged",
+      "description": "The directions a driver takes loads in now changed: where they are free, their line or their home moved. Last write wins by `changed_at`.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "region_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "Where the driver is free now (R); null when it is unknown."
+        },
+        "region_source": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RegionSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where `region_id` comes from: the drop-off of the haul under way, of the last booked plan, or the sticky GPS region; null when it is unknown."
+        },
+        "free_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "When the driver is free in `region_id`: the haul's or plan's end, or now."
+        },
+        "home_region_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The home used for the rules."
+        },
+        "mode": {
+          "$ref": "#/definitions/DirectionMode"
+        },
+        "directions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Direction"
+          },
+          "maxItems": 4,
+          "description": "Lanes the driver takes loads in, outbound first; empty for `none`."
+        },
+        "changed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "event_id",
+        "user_id",
+        "region_id",
+        "region_source",
+        "free_at",
+        "home_region_id",
+        "mode",
+        "directions",
+        "changed_at"
+      ]
+    },
+    "DriverHomeChanged": {
+      "title": "DriverHomeChanged",
+      "description": "A driver's home region changed: set by the driver, inferred from their nights, or first taken from the profile.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "home_region_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "Null when no home is known."
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HomeSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`manual` wins over `auto`; `profile` is the region the driver gave at sign-up."
+        },
+        "changed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "event_id",
+        "user_id",
+        "home_region_id",
+        "source",
+        "changed_at"
+      ]
+    },
+    "DriverHomeInferred": {
+      "title": "DriverHomeInferred",
+      "description": "The nights of the last weeks name one region as a driver's home.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "region_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Where the driver spends most nights."
+        },
+        "nights": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Nights with a known region in the window."
+        },
+        "share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of those nights spent in `region_id`."
+        },
+        "window_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inferred_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "event_id",
+        "user_id",
+        "region_id",
+        "nights",
+        "share",
+        "window_days",
+        "inferred_at"
       ]
     },
     "DriverLocation": {
@@ -3514,6 +3789,65 @@
         "to_region_id",
         "vehicle_id",
         "bidirectional"
+      ]
+    },
+    "DriverRegionChanged": {
+      "title": "DriverRegionChanged",
+      "description": "A driver's sticky GPS region moved: they went deep enough into another region or stayed there long enough.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "region_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The region the driver is in now."
+        },
+        "previous_region_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The region before; null for the driver's first region."
+        },
+        "reason": {
+          "$ref": "#/definitions/RegionChangeReason"
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "description": "The fix that moved the region."
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the phone recorded that fix."
+        }
+      },
+      "required": [
+        "event_id",
+        "user_id",
+        "region_id",
+        "previous_region_id",
+        "reason",
+        "lat",
+        "lng",
+        "at"
       ]
     },
     "DriverStatsChanged": {
@@ -3718,6 +4052,15 @@
       "required": [
         "type",
         "data"
+      ]
+    },
+    "HomeSource": {
+      "title": "HomeSource",
+      "type": "string",
+      "enum": [
+        "profile",
+        "auto",
+        "manual"
       ]
     },
     "IneligibleReason": {
@@ -3927,6 +4270,87 @@
         "event_id",
         "load_id",
         "org_id"
+      ]
+    },
+    "LoadMatched": {
+      "title": "LoadMatched",
+      "description": "A load was posted that fits these drivers' directions and trucks; each is told by push, within their limits.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "load_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "from_region_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "to_region_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "plan": {
+          "type": "boolean",
+          "description": "A plan for a later pickup rather than an instant load."
+        },
+        "truck_class": {
+          "type": "string",
+          "description": "Truck class code from the reference list."
+        },
+        "amount": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "The load's price, whole so'm; null when it is negotiated."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3
+        },
+        "pickup_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Start of the pickup window."
+        },
+        "drivers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minItems": 1,
+          "maxItems": 500,
+          "description": "Drivers to tell; a big audience comes in several events."
+        },
+        "matched_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "event_id",
+        "load_id",
+        "from_region_id",
+        "to_region_id",
+        "plan",
+        "truck_class",
+        "amount",
+        "currency",
+        "pickup_from",
+        "drivers",
+        "matched_at"
       ]
     },
     "LoadPlanUnclaimed": {
@@ -4570,6 +4994,102 @@
       "required": [
         "type",
         "data"
+      ]
+    },
+    "LocationHealth": {
+      "title": "LocationHealth",
+      "type": "string",
+      "enum": [
+        "ok",
+        "stale",
+        "no_permission",
+        "approximate",
+        "services_off"
+      ],
+      "description": "Whether the system may send loads by itself: `ok` needs an \"always\" permission, precise location, location services on and a fresh fix."
+    },
+    "LocationLatest": {
+      "title": "LocationLatest",
+      "description": "A driver's newest fix and whether the system may send them loads; published when a newer fix arrives or what the phone allows changes. Last write wins by `recorded_at`, then `reported_at`.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "recorded_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "When the phone recorded the newest real fix; null before the first one."
+        },
+        "reported_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the batch carrying this state arrived."
+        },
+        "lat": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lng": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -180,
+          "maximum": 180
+        },
+        "accuracy_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "health": {
+          "$ref": "#/definitions/LocationHealth"
+        },
+        "fresh_until": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Past this the fix is stale (`location_fresh_minutes` after `recorded_at`); consumers treat the driver as `stale` from then on without another event."
+        },
+        "region_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The driver's sticky GPS region; null until the first one is known."
+        }
+      },
+      "required": [
+        "event_id",
+        "user_id",
+        "recorded_at",
+        "reported_at",
+        "lat",
+        "lng",
+        "accuracy_m",
+        "health",
+        "fresh_until",
+        "region_id"
       ]
     },
     "LocationSampled": {
@@ -6904,6 +7424,16 @@
       ],
       "description": "Who was rated: the shipper rates the driver, the driver rates the shipper."
     },
+    "RegionChangeReason": {
+      "title": "RegionChangeReason",
+      "type": "string",
+      "enum": [
+        "first",
+        "depth",
+        "dwell"
+      ],
+      "description": "`first`: the first region the driver was placed in; `depth`: a fix `region_stick_km` inside the new region; `dwell`: fixes there for `region_dwell_minutes`."
+    },
     "RegionChanged": {
       "title": "RegionChanged",
       "description": "An admin opened or closed a region for the marketplace.",
@@ -6927,6 +7457,15 @@
         "event_id",
         "region_id",
         "is_active"
+      ]
+    },
+    "RegionSource": {
+      "title": "RegionSource",
+      "type": "string",
+      "enum": [
+        "haul",
+        "plan",
+        "gps"
       ]
     },
     "ReviewDecision": {

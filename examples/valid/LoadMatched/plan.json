@@ -1,0 +1,16 @@
+{
+  "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+  "load_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e02",
+  "from_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
+  "to_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e09",
+  "plan": true,
+  "truck_class": "tent",
+  "amount": 4500000,
+  "currency": "UZS",
+  "pickup_from": "2026-12-04T04:00:00+00:00",
+  "drivers": [
+    "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+    "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e07"
+  ],
+  "matched_at": "2026-12-03T08:05:00+00:00"
+}

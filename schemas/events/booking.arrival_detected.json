@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BookingArrivalDetected",
+  "description": "The driver's location came within the arrival radius of the haul's next stop before they said they arrived. The app asks \"Have you arrived?\"; nothing moves the haul by itself.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "booking_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "load_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "driver_user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "carrier_org_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "stop": {
+      "title": "ArrivalStop",
+      "type": "string",
+      "enum": [
+        "pickup",
+        "dropoff"
+      ],
+      "description": "`pickup` while the driver is on the way to load, `dropoff` while the cargo is on the truck."
+    },
+    "distance_m": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Metres from the fix to the stop."
+    },
+    "detected_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the fix was taken."
+    }
+  },
+  "required": [
+    "event_id",
+    "booking_id",
+    "load_id",
+    "driver_user_id",
+    "carrier_org_id",
+    "stop",
+    "distance_m",
+    "detected_at"
+  ]
+}

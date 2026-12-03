@@ -1,0 +1,12 @@
+{
+  "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+  "user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+  "recorded_at": "2026-12-03T08:05:00+00:00",
+  "reported_at": "2026-12-03T08:06:10+00:00",
+  "lat": 41.3111,
+  "lng": 69.2797,
+  "accuracy_m": 8.0,
+  "health": "ok",
+  "fresh_until": "2026-12-03T08:25:00+00:00",
+  "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08"
+}

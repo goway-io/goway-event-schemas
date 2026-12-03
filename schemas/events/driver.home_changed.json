@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DriverHomeChanged",
+  "description": "A driver's home region changed: set by the driver, inferred from their nights, or first taken from the profile.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "home_region_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "Null when no home is known."
+    },
+    "source": {
+      "anyOf": [
+        {
+          "title": "HomeSource",
+          "type": "string",
+          "enum": [
+            "profile",
+            "auto",
+            "manual"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`manual` wins over `auto`; `profile` is the region the driver gave at sign-up."
+    },
+    "changed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "event_id",
+    "user_id",
+    "home_region_id",
+    "source",
+    "changed_at"
+  ]
+}

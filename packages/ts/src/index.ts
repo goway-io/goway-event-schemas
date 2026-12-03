@@ -6,6 +6,13 @@
  */
 export type AccountType = "individual" | "business";
 /**
+ * `pickup` while the driver is on the way to load, `dropoff` while the cargo is on the truck.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "ArrivalStop".
+ */
+export type ArrivalStop = "pickup" | "dropoff";
+/**
  * `DECLINED`: the bank declined too many times in a row; `CARD_REMOVED`: the card it charged is gone; `AMOUNT`: its sum is outside what a top-up may carry now.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
@@ -187,12 +194,36 @@ export type PushKind = "token" | "fid";
  */
 export type MembershipSide = "shipper" | "carrier" | "platform";
 /**
+ * Which rule gave the directions: on the line's start (`line`) or end (`return`), outside the line and away from home (`auto_home`), at home or with no home known (`line_return`, towards both ends), no line and nothing to do (`none`), or the region unknown (`unknown`, the saved line's own directions).
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "DirectionMode".
+ */
+export type DirectionMode = "line" | "return" | "auto_home" | "line_return" | "none" | "unknown";
+/**
  * Display currency; charges stay in UZS.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "DisplayCurrency".
  */
 export type DisplayCurrency = "UZS" | "USD" | "RUB" | "KZT";
+/**
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "RegionSource".
+ */
+export type RegionSource = "haul" | "plan" | "gps";
+/**
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "HomeSource".
+ */
+export type HomeSource = "profile" | "auto" | "manual";
+/**
+ * `first`: the first region the driver was placed in; `depth`: a fix `region_stick_km` inside the new region; `dwell`: fixes there for `region_dwell_minutes`.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "RegionChangeReason".
+ */
+export type RegionChangeReason = "first" | "depth" | "dwell";
 /**
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "IneligibleReason".
@@ -234,6 +265,13 @@ export type PriceMode = "fixed" | "negotiable";
  * via the `definition` "Payer".
  */
 export type Payer = "sender" | "receiver";
+/**
+ * Whether the system may send loads by itself: `ok` needs an "always" permission, precise location, location services on and a fresh fix.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "LocationHealth".
+ */
+export type LocationHealth = "ok" | "stale" | "no_permission" | "approximate" | "services_off";
 /**
  * What the person is inside the organization: `owner` for the account that opened it, `member` otherwise.
  *
@@ -612,6 +650,31 @@ export interface BookingAmountSettled {
    * The load's short code, for example `GW-7F3K2M`; wallets and receipts show it.
    */
   load_code: string;
+}
+/**
+ * The driver's location came within the arrival radius of the haul's next stop before they said they arrived. The app asks "Have you arrived?"; nothing moves the haul by itself.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "BookingArrivalDetected".
+ */
+export interface BookingArrivalDetected {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  booking_id: string;
+  load_id: string;
+  driver_user_id: string;
+  carrier_org_id: string;
+  stop: ArrivalStop;
+  /**
+   * Metres from the fix to the stop.
+   */
+  distance_m: number;
+  /**
+   * When the fix was taken.
+   */
+  detected_at: string;
 }
 /**
  * A booking ended without being completed: either side cancelled before the cargo was loaded (`by` is `shipper` or `carrier`), or an operator cancelled it (`by` is `operator`), which after loading happens only through a reported issue. The load goes back to the board unless the operator withdrew it, which a `load.cancelled` then says.
@@ -2037,6 +2100,14 @@ export interface DeviceUpserted {
   side?: MembershipSide;
 }
 /**
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "Direction".
+ */
+export interface Direction {
+  from_region_id: string;
+  to_region_id: string;
+}
+/**
  * An instant search ran for the whole search window and no driver took the load. The search goes on; the shipper is told so they can raise the price, move the pickup or cancel.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
@@ -2110,6 +2181,97 @@ export interface DispatchOffered {
    * Answer deadline, unix milliseconds in server time.
    */
   deadline_at: number;
+}
+/**
+ * The directions a driver takes loads in now changed: where they are free, their line or their home moved. Last write wins by `changed_at`.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "DriverDirectionChanged".
+ */
+export interface DriverDirectionChanged {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  user_id: string;
+  /**
+   * Where the driver is free now (R); null when it is unknown.
+   */
+  region_id: string | null;
+  /**
+   * Where `region_id` comes from: the drop-off of the haul under way, of the last booked plan, or the sticky GPS region; null when it is unknown.
+   */
+  region_source: RegionSource | null;
+  /**
+   * When the driver is free in `region_id`: the haul's or plan's end, or now.
+   */
+  free_at: string | null;
+  /**
+   * The home used for the rules.
+   */
+  home_region_id: string | null;
+  mode: DirectionMode;
+  /**
+   * Lanes the driver takes loads in, outbound first; empty for `none`.
+   *
+   * @maxItems 4
+   */
+  directions:
+    | []
+    | [Direction]
+    | [Direction, Direction]
+    | [Direction, Direction, Direction]
+    | [Direction, Direction, Direction, Direction];
+  changed_at: string;
+}
+/**
+ * A driver's home region changed: set by the driver, inferred from their nights, or first taken from the profile.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "DriverHomeChanged".
+ */
+export interface DriverHomeChanged {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  user_id: string;
+  /**
+   * Null when no home is known.
+   */
+  home_region_id: string | null;
+  /**
+   * `manual` wins over `auto`; `profile` is the region the driver gave at sign-up.
+   */
+  source: HomeSource | null;
+  changed_at: string;
+}
+/**
+ * The nights of the last weeks name one region as a driver's home.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "DriverHomeInferred".
+ */
+export interface DriverHomeInferred {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  user_id: string;
+  /**
+   * Where the driver spends most nights.
+   */
+  region_id: string;
+  /**
+   * Nights with a known region in the window.
+   */
+  nights: number;
+  /**
+   * Share of those nights spent in `region_id`.
+   */
+  share: number;
+  window_days: number;
+  inferred_at: string;
 }
 /**
  * The booked driver's live position, relayed to the booking's viewers as it arrives; dropped when a socket is slow.
@@ -2206,6 +2368,37 @@ export interface DriverOnline {
    * Also takes loads on the way back.
    */
   bidirectional: boolean;
+}
+/**
+ * A driver's sticky GPS region moved: they went deep enough into another region or stayed there long enough.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "DriverRegionChanged".
+ */
+export interface DriverRegionChanged {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  user_id: string;
+  /**
+   * The region the driver is in now.
+   */
+  region_id: string;
+  /**
+   * The region before; null for the driver's first region.
+   */
+  previous_region_id: string | null;
+  reason: RegionChangeReason;
+  /**
+   * The fix that moved the region.
+   */
+  lat: number;
+  lng: number;
+  /**
+   * When the phone recorded that fix.
+   */
+  at: string;
 }
 /**
  * A driver's completed-haul count or rating changed. Counters only grow, so a late older event is recognisable.
@@ -2393,6 +2586,46 @@ export interface LoadExpired {
    * The shipper organization.
    */
   org_id: string;
+}
+/**
+ * A load was posted that fits these drivers' directions and trucks; each is told by push, within their limits.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "LoadMatched".
+ */
+export interface LoadMatched {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  load_id: string;
+  from_region_id: string;
+  to_region_id: string;
+  /**
+   * A plan for a later pickup rather than an instant load.
+   */
+  plan: boolean;
+  /**
+   * Truck class code from the reference list.
+   */
+  truck_class: string;
+  /**
+   * The load's price, whole so'm; null when it is negotiated.
+   */
+  amount: number | null;
+  currency: string;
+  /**
+   * Start of the pickup window.
+   */
+  pickup_from: string | null;
+  /**
+   * Drivers to tell; a big audience comes in several events.
+   *
+   * @minItems 1
+   * @maxItems 500
+   */
+  drivers: [string, ...string[]];
+  matched_at: string;
 }
 /**
  * A plan is close to its pickup and no driver has booked it yet; the shipper is told they may raise the price. Once per load.
@@ -2682,6 +2915,39 @@ export interface LoadUpdated {
    * The pickup is scheduled more than goway-loads' instant horizon ahead: drivers book it from the plan list, and dispatch makes no instant offers for it.
    */
   plan: boolean;
+}
+/**
+ * A driver's newest fix and whether the system may send them loads; published when a newer fix arrives or what the phone allows changes. Last write wins by `recorded_at`, then `reported_at`.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "LocationLatest".
+ */
+export interface LocationLatest {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  user_id: string;
+  /**
+   * When the phone recorded the newest real fix; null before the first one.
+   */
+  recorded_at: string | null;
+  /**
+   * When the batch carrying this state arrived.
+   */
+  reported_at: string;
+  lat: number | null;
+  lng: number | null;
+  accuracy_m: number | null;
+  health: LocationHealth;
+  /**
+   * Past this the fix is stale (`location_fresh_minutes` after `recorded_at`); consumers treat the driver as `stale` from then on without another event.
+   */
+  fresh_until: string | null;
+  /**
+   * The driver's sticky GPS region; null until the first one is known.
+   */
+  region_id: string | null;
 }
 /**
  * A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul.

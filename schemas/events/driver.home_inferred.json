@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DriverHomeInferred",
+  "description": "The nights of the last weeks name one region as a driver's home.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "region_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Where the driver spends most nights."
+    },
+    "nights": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Nights with a known region in the window."
+    },
+    "share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Share of those nights spent in `region_id`."
+    },
+    "window_days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "inferred_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "event_id",
+    "user_id",
+    "region_id",
+    "nights",
+    "share",
+    "window_days",
+    "inferred_at"
+  ]
+}

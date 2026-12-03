@@ -41,6 +41,44 @@ impl ::std::convert::TryFrom<::std::string::String> for AccountType {
         value.parse()
     }
 }
+#[doc = "`pickup` while the driver is on the way to load, `dropoff` while the cargo is on the truck."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum ArrivalStop {
+    #[serde(rename = "pickup")]
+    Pickup,
+    #[serde(rename = "dropoff")]
+    Dropoff,
+}
+impl ::std::fmt::Display for ArrivalStop {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Pickup => f.write_str("pickup"),
+            Self::Dropoff => f.write_str("dropoff"),
+        }
+    }
+}
+impl ::std::str::FromStr for ArrivalStop {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "pickup" => Ok(Self::Pickup),
+            "dropoff" => Ok(Self::Dropoff),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ArrivalStop {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ArrivalStop {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 #[doc = "The first frame on a new socket, within five seconds: the access token."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct Auth {
@@ -342,6 +380,21 @@ impl<'de> ::serde::Deserialize<'de> for BookingAmountSettledCurrency {
             .parse()
             .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
     }
+}
+#[doc = "The driver's location came within the arrival radius of the haul's next stop before they said they arrived. The app asks \"Have you arrived?\"; nothing moves the haul by itself."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct BookingArrivalDetected {
+    pub booking_id: ::uuid::Uuid,
+    pub carrier_org_id: ::uuid::Uuid,
+    #[doc = "When the fix was taken."]
+    pub detected_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "Metres from the fix to the stop."]
+    pub distance_m: u64,
+    pub driver_user_id: ::uuid::Uuid,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    pub load_id: ::uuid::Uuid,
+    pub stop: ArrivalStop,
 }
 #[doc = "A booking ended without being completed: either side cancelled before the cargo was loaded (`by` is `shipper` or `carrier`), or an operator cancelled it (`by` is `operator`), which after loading happens only through a reported issue. The load goes back to the board unless the operator withdrew it, which a `load.cancelled` then says."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -2184,6 +2237,66 @@ pub struct DeviceUpserted {
     pub side: ::std::option::Option<MembershipSide>,
     pub user_id: ::uuid::Uuid,
 }
+#[doc = "`Direction`"]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct Direction {
+    pub from_region_id: ::uuid::Uuid,
+    pub to_region_id: ::uuid::Uuid,
+}
+#[doc = "Which rule gave the directions: on the line's start (`line`) or end (`return`), outside the line and away from home (`auto_home`), at home or with no home known (`line_return`, towards both ends), no line and nothing to do (`none`), or the region unknown (`unknown`, the saved line's own directions)."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum DirectionMode {
+    #[serde(rename = "line")]
+    Line,
+    #[serde(rename = "return")]
+    Return,
+    #[serde(rename = "auto_home")]
+    AutoHome,
+    #[serde(rename = "line_return")]
+    LineReturn,
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "unknown")]
+    Unknown,
+}
+impl ::std::fmt::Display for DirectionMode {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Line => f.write_str("line"),
+            Self::Return => f.write_str("return"),
+            Self::AutoHome => f.write_str("auto_home"),
+            Self::LineReturn => f.write_str("line_return"),
+            Self::None => f.write_str("none"),
+            Self::Unknown => f.write_str("unknown"),
+        }
+    }
+}
+impl ::std::str::FromStr for DirectionMode {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "line" => Ok(Self::Line),
+            "return" => Ok(Self::Return),
+            "auto_home" => Ok(Self::AutoHome),
+            "line_return" => Ok(Self::LineReturn),
+            "none" => Ok(Self::None),
+            "unknown" => Ok(Self::Unknown),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for DirectionMode {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for DirectionMode {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 #[doc = "An instant search ran for the whole search window and no driver took the load. The search goes on; the shipper is told so they can raise the price, move the pickup or cancel."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct DispatchExhausted {
@@ -2419,6 +2532,58 @@ impl ::std::convert::TryFrom<::std::string::String> for DocumentKind {
         value.parse()
     }
 }
+#[doc = "The directions a driver takes loads in now changed: where they are free, their line or their home moved. Last write wins by `changed_at`."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct DriverDirectionChanged {
+    pub changed_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "Lanes the driver takes loads in, outbound first; empty for `none`."]
+    pub directions: ::std::vec::Vec<Direction>,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    #[doc = "When the driver is free in `region_id`: the haul's or plan's end, or now."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub free_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[doc = "The home used for the rules."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub home_region_id: ::std::option::Option<::uuid::Uuid>,
+    pub mode: DirectionMode,
+    #[doc = "Where the driver is free now (R); null when it is unknown."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub region_id: ::std::option::Option<::uuid::Uuid>,
+    #[doc = "Where `region_id` comes from: the drop-off of the haul under way, of the last booked plan, or the sticky GPS region; null when it is unknown."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub region_source: ::std::option::Option<RegionSource>,
+    pub user_id: ::uuid::Uuid,
+}
+#[doc = "A driver's home region changed: set by the driver, inferred from their nights, or first taken from the profile."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct DriverHomeChanged {
+    pub changed_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    #[doc = "Null when no home is known."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub home_region_id: ::std::option::Option<::uuid::Uuid>,
+    #[doc = "`manual` wins over `auto`; `profile` is the region the driver gave at sign-up."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub source: ::std::option::Option<HomeSource>,
+    pub user_id: ::uuid::Uuid,
+}
+#[doc = "The nights of the last weeks name one region as a driver's home."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct DriverHomeInferred {
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    pub inferred_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "Nights with a known region in the window."]
+    pub nights: u64,
+    #[doc = "Where the driver spends most nights."]
+    pub region_id: ::uuid::Uuid,
+    #[doc = "Share of those nights spent in `region_id`."]
+    pub share: f64,
+    pub user_id: ::uuid::Uuid,
+    pub window_days: ::std::num::NonZeroU64,
+}
 #[doc = "The booked driver's live position, relayed to the booking's viewers as it arrives; dropped when a socket is slow."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct DriverLocation {
@@ -2477,6 +2642,24 @@ pub struct DriverOnline {
     pub to_region_id: ::uuid::Uuid,
     pub user_id: ::uuid::Uuid,
     pub vehicle_id: ::uuid::Uuid,
+}
+#[doc = "A driver's sticky GPS region moved: they went deep enough into another region or stayed there long enough."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct DriverRegionChanged {
+    #[doc = "When the phone recorded that fix."]
+    pub at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    #[doc = "The fix that moved the region."]
+    pub lat: f64,
+    pub lng: f64,
+    #[doc = "The region before; null for the driver's first region."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub previous_region_id: ::std::option::Option<::uuid::Uuid>,
+    pub reason: RegionChangeReason,
+    #[doc = "The region the driver is in now."]
+    pub region_id: ::uuid::Uuid,
+    pub user_id: ::uuid::Uuid,
 }
 #[doc = "A driver's completed-haul count or rating changed. Counters only grow, so a late older event is recognisable."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -2695,6 +2878,48 @@ impl ::std::convert::From<GowayEventSchemas> for ::serde_json::Value {
 impl ::std::convert::From<::serde_json::Value> for GowayEventSchemas {
     fn from(value: ::serde_json::Value) -> Self {
         Self(value)
+    }
+}
+#[doc = "`HomeSource`"]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum HomeSource {
+    #[serde(rename = "profile")]
+    Profile,
+    #[serde(rename = "auto")]
+    Auto,
+    #[serde(rename = "manual")]
+    Manual,
+}
+impl ::std::fmt::Display for HomeSource {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Profile => f.write_str("profile"),
+            Self::Auto => f.write_str("auto"),
+            Self::Manual => f.write_str("manual"),
+        }
+    }
+}
+impl ::std::str::FromStr for HomeSource {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "profile" => Ok(Self::Profile),
+            "auto" => Ok(Self::Auto),
+            "manual" => Ok(Self::Manual),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for HomeSource {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for HomeSource {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
     }
 }
 #[doc = "`IneligibleReason`"]
@@ -3041,6 +3266,78 @@ pub struct LoadExpired {
     pub load_id: ::uuid::Uuid,
     #[doc = "The shipper organization."]
     pub org_id: ::uuid::Uuid,
+}
+#[doc = "A load was posted that fits these drivers' directions and trucks; each is told by push, within their limits."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct LoadMatched {
+    #[doc = "The load's price, whole so'm; null when it is negotiated."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub amount: ::std::option::Option<u64>,
+    pub currency: LoadMatchedCurrency,
+    #[doc = "Drivers to tell; a big audience comes in several events."]
+    pub drivers: ::std::vec::Vec<::uuid::Uuid>,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    pub from_region_id: ::uuid::Uuid,
+    pub load_id: ::uuid::Uuid,
+    pub matched_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "Start of the pickup window."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub pickup_from: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[doc = "A plan for a later pickup rather than an instant load."]
+    pub plan: bool,
+    pub to_region_id: ::uuid::Uuid,
+    #[doc = "Truck class code from the reference list."]
+    pub truck_class: ::std::string::String,
+}
+#[doc = "`LoadMatchedCurrency`"]
+#[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct LoadMatchedCurrency(::std::string::String);
+impl ::std::ops::Deref for LoadMatchedCurrency {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<LoadMatchedCurrency> for ::std::string::String {
+    fn from(value: LoadMatchedCurrency) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for LoadMatchedCurrency {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 3usize {
+            return Err("longer than 3 characters".into());
+        }
+        if value.chars().count() < 3usize {
+            return Err("shorter than 3 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for LoadMatchedCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for LoadMatchedCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for LoadMatchedCurrency {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+    }
 }
 #[doc = "A plan is close to its pickup and no driver has booked it yet; the shipper is told they may raise the price. Once per load."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -3438,6 +3735,81 @@ pub struct LocationFrame {
     pub data: Location,
     #[serde(rename = "type")]
     pub type_: ::std::string::String,
+}
+#[doc = "Whether the system may send loads by itself: `ok` needs an \"always\" permission, precise location, location services on and a fresh fix."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum LocationHealth {
+    #[serde(rename = "ok")]
+    Ok,
+    #[serde(rename = "stale")]
+    Stale,
+    #[serde(rename = "no_permission")]
+    NoPermission,
+    #[serde(rename = "approximate")]
+    Approximate,
+    #[serde(rename = "services_off")]
+    ServicesOff,
+}
+impl ::std::fmt::Display for LocationHealth {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Ok => f.write_str("ok"),
+            Self::Stale => f.write_str("stale"),
+            Self::NoPermission => f.write_str("no_permission"),
+            Self::Approximate => f.write_str("approximate"),
+            Self::ServicesOff => f.write_str("services_off"),
+        }
+    }
+}
+impl ::std::str::FromStr for LocationHealth {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "ok" => Ok(Self::Ok),
+            "stale" => Ok(Self::Stale),
+            "no_permission" => Ok(Self::NoPermission),
+            "approximate" => Ok(Self::Approximate),
+            "services_off" => Ok(Self::ServicesOff),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for LocationHealth {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for LocationHealth {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+#[doc = "A driver's newest fix and whether the system may send them loads; published when a newer fix arrives or what the phone allows changes. Last write wins by `recorded_at`, then `reported_at`."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct LocationLatest {
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub accuracy_m: ::std::option::Option<f64>,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    #[doc = "Past this the fix is stale (`location_fresh_minutes` after `recorded_at`); consumers treat the driver as `stale` from then on without another event."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub fresh_until: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    pub health: LocationHealth,
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub lat: ::std::option::Option<f64>,
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub lng: ::std::option::Option<f64>,
+    #[doc = "When the phone recorded the newest real fix; null before the first one."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub recorded_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[doc = "The driver's sticky GPS region; null until the first one is known."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub region_id: ::std::option::Option<::uuid::Uuid>,
+    #[doc = "When the batch carrying this state arrived."]
+    pub reported_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    pub user_id: ::uuid::Uuid,
 }
 #[doc = "A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -5582,6 +5954,48 @@ impl ::std::convert::TryFrom<::std::string::String> for RatingTarget {
         value.parse()
     }
 }
+#[doc = "`first`: the first region the driver was placed in; `depth`: a fix `region_stick_km` inside the new region; `dwell`: fixes there for `region_dwell_minutes`."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum RegionChangeReason {
+    #[serde(rename = "first")]
+    First,
+    #[serde(rename = "depth")]
+    Depth,
+    #[serde(rename = "dwell")]
+    Dwell,
+}
+impl ::std::fmt::Display for RegionChangeReason {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::First => f.write_str("first"),
+            Self::Depth => f.write_str("depth"),
+            Self::Dwell => f.write_str("dwell"),
+        }
+    }
+}
+impl ::std::str::FromStr for RegionChangeReason {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "first" => Ok(Self::First),
+            "depth" => Ok(Self::Depth),
+            "dwell" => Ok(Self::Dwell),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for RegionChangeReason {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for RegionChangeReason {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 #[doc = "An admin opened or closed a region for the marketplace."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct RegionChanged {
@@ -5589,6 +6003,48 @@ pub struct RegionChanged {
     pub event_id: ::uuid::Uuid,
     pub is_active: bool,
     pub region_id: ::uuid::Uuid,
+}
+#[doc = "`RegionSource`"]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum RegionSource {
+    #[serde(rename = "haul")]
+    Haul,
+    #[serde(rename = "plan")]
+    Plan,
+    #[serde(rename = "gps")]
+    Gps,
+}
+impl ::std::fmt::Display for RegionSource {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Haul => f.write_str("haul"),
+            Self::Plan => f.write_str("plan"),
+            Self::Gps => f.write_str("gps"),
+        }
+    }
+}
+impl ::std::str::FromStr for RegionSource {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "haul" => Ok(Self::Haul),
+            "plan" => Ok(Self::Plan),
+            "gps" => Ok(Self::Gps),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for RegionSource {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for RegionSource {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
 }
 #[doc = "The decision."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]

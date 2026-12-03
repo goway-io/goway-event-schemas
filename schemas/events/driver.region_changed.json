@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DriverRegionChanged",
+  "description": "A driver's sticky GPS region moved: they went deep enough into another region or stayed there long enough.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "user_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "region_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The region the driver is in now."
+    },
+    "previous_region_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "The region before; null for the driver's first region."
+    },
+    "reason": {
+      "title": "RegionChangeReason",
+      "type": "string",
+      "enum": [
+        "first",
+        "depth",
+        "dwell"
+      ],
+      "description": "`first`: the first region the driver was placed in; `depth`: a fix `region_stick_km` inside the new region; `dwell`: fixes there for `region_dwell_minutes`."
+    },
+    "lat": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90,
+      "description": "The fix that moved the region."
+    },
+    "lng": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the phone recorded that fix."
+    }
+  },
+  "required": [
+    "event_id",
+    "user_id",
+    "region_id",
+    "previous_region_id",
+    "reason",
+    "lat",
+    "lng",
+    "at"
+  ]
+}

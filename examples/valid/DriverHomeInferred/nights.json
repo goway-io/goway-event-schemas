@@ -1,0 +1,9 @@
+{
+  "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+  "user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+  "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
+  "nights": 19,
+  "share": 0.79,
+  "window_days": 28,
+  "inferred_at": "2026-12-03T01:00:00+00:00"
+}

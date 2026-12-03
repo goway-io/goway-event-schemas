@@ -1,0 +1,10 @@
+{
+  "event_id": "01933a7e-6f3c-7d2a-9b1e-2c4d5e6f7a81",
+  "booking_id": "01933a7e-6f3c-7d2a-9b1e-2c4d5e6f7a82",
+  "load_id": "01933a7e-6f3c-7d2a-9b1e-2c4d5e6f7a83",
+  "driver_user_id": "01933a7e-6f3c-7d2a-9b1e-2c4d5e6f7a84",
+  "carrier_org_id": "01933a7e-6f3c-7d2a-9b1e-2c4d5e6f7a85",
+  "stop": "parking",
+  "distance_m": 140,
+  "detected_at": "2026-12-03T09:14:00Z"
+}

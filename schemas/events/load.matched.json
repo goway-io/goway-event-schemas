@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LoadMatched",
+  "description": "A load was posted that fits these drivers' directions and trucks; each is told by push, within their limits.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "load_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "from_region_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "to_region_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "plan": {
+      "type": "boolean",
+      "description": "A plan for a later pickup rather than an instant load."
+    },
+    "truck_class": {
+      "type": "string",
+      "description": "Truck class code from the reference list."
+    },
+    "amount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "The load's price, whole so'm; null when it is negotiated."
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3
+    },
+    "pickup_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "Start of the pickup window."
+    },
+    "drivers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "minItems": 1,
+      "maxItems": 500,
+      "description": "Drivers to tell; a big audience comes in several events."
+    },
+    "matched_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "event_id",
+    "load_id",
+    "from_region_id",
+    "to_region_id",
+    "plan",
+    "truck_class",
+    "amount",
+    "currency",
+    "pickup_from",
+    "drivers",
+    "matched_at"
+  ]
+}

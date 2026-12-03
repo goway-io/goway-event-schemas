@@ -289,7 +289,7 @@
   },
   "carrierLineChanged": {
    "address": "carrier.line_changed",
-   "description": "A driver opened or changed their line, its return direction or its truck.\n\nPublished by `goway-auth`; consumed by `goway-realtime`.",
+   "description": "A driver opened or changed their line, its return direction or its truck.\n\nPublished by `goway-auth`; consumed by `goway-loads` and `goway-realtime`.",
    "messages": {
     "carrierLineChanged": {
      "$ref": "#/components/messages/carrierLineChanged"
@@ -297,6 +297,7 @@
    },
    "x-publisher": "goway-auth",
    "x-consumers": [
+    "goway-loads",
     "goway-realtime"
    ]
   },
@@ -1159,6 +1160,99 @@
    "x-consumers": [
     "goway-notify"
    ]
+  },
+  "driverRegionChanged": {
+   "address": "driver.region_changed",
+   "description": "A driver's sticky GPS region moved.\n\nPublished by `goway-geo`; consumed by `goway-loads`.",
+   "messages": {
+    "driverRegionChanged": {
+     "$ref": "#/components/messages/driverRegionChanged"
+    }
+   },
+   "x-publisher": "goway-geo",
+   "x-consumers": [
+    "goway-loads"
+   ]
+  },
+  "locationLatest": {
+   "address": "location.latest",
+   "description": "A driver's newest fix and whether the system may send them loads.\n\nPublished by `goway-geo`; consumed by `goway-loads` and `goway-realtime`.",
+   "messages": {
+    "locationLatest": {
+     "$ref": "#/components/messages/locationLatest"
+    }
+   },
+   "x-publisher": "goway-geo",
+   "x-consumers": [
+    "goway-loads",
+    "goway-realtime"
+   ]
+  },
+  "driverHomeInferred": {
+   "address": "driver.home_inferred",
+   "description": "The driver's nights name a home region.\n\nPublished by `goway-geo`; consumed by `goway-auth`.",
+   "messages": {
+    "driverHomeInferred": {
+     "$ref": "#/components/messages/driverHomeInferred"
+    }
+   },
+   "x-publisher": "goway-geo",
+   "x-consumers": [
+    "goway-auth"
+   ]
+  },
+  "driverHomeChanged": {
+   "address": "driver.home_changed",
+   "description": "A driver's home region changed.\n\nPublished by `goway-auth`; consumed by `goway-loads`.",
+   "messages": {
+    "driverHomeChanged": {
+     "$ref": "#/components/messages/driverHomeChanged"
+    }
+   },
+   "x-publisher": "goway-auth",
+   "x-consumers": [
+    "goway-loads"
+   ]
+  },
+  "driverDirectionChanged": {
+   "address": "driver.direction_changed",
+   "description": "The directions a driver takes loads in changed.\n\nPublished by `goway-loads`; consumed by `goway-auth` and `goway-realtime`.",
+   "messages": {
+    "driverDirectionChanged": {
+     "$ref": "#/components/messages/driverDirectionChanged"
+    }
+   },
+   "x-publisher": "goway-loads",
+   "x-consumers": [
+    "goway-auth",
+    "goway-realtime"
+   ]
+  },
+  "loadMatched": {
+   "address": "load.matched",
+   "description": "A posted load fits drivers' directions and trucks.\n\nPublished by `goway-loads`; consumed by `goway-notify`.",
+   "messages": {
+    "loadMatched": {
+     "$ref": "#/components/messages/loadMatched"
+    }
+   },
+   "x-publisher": "goway-loads",
+   "x-consumers": [
+    "goway-notify"
+   ]
+  },
+  "bookingArrivalDetected": {
+   "address": "booking.arrival_detected",
+   "description": "The driver's location reached the haul's next stop before they said they arrived.\n\nPublished by `goway-loads`; consumed by `goway-notify`.",
+   "messages": {
+    "bookingArrivalDetected": {
+     "$ref": "#/components/messages/bookingArrivalDetected"
+    }
+   },
+   "x-publisher": "goway-loads",
+   "x-consumers": [
+    "goway-notify"
+   ]
   }
  },
  "operations": {
@@ -1849,6 +1943,62 @@
    },
    "description": "Published when a standing order stops by itself, never when its owner switches it off.",
    "title": "goway-billing publishes"
+  },
+  "publishDriverRegionChanged": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/driverRegionChanged"
+   },
+   "description": "Published when a batch of fixes moves the driver's sticky region.",
+   "title": "goway-geo publishes"
+  },
+  "publishLocationLatest": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/locationLatest"
+   },
+   "description": "Published by a batch that brings a newer real fix or changes the driver's location health.",
+   "title": "goway-geo publishes"
+  },
+  "publishDriverHomeInferred": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/driverHomeInferred"
+   },
+   "description": "Published by the nightly home job when the inferred home differs from the last one it named.",
+   "title": "goway-geo publishes"
+  },
+  "publishDriverHomeChanged": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/driverHomeChanged"
+   },
+   "description": "Published when the driver sets a home, an inferred home is applied, or a home is first taken from the profile.",
+   "title": "goway-auth publishes"
+  },
+  "publishDriverDirectionChanged": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/driverDirectionChanged"
+   },
+   "description": "Published when the driver's free region, line, home or bookings change the directions.",
+   "title": "goway-loads publishes"
+  },
+  "publishLoadMatched": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/loadMatched"
+   },
+   "description": "Published once per posted load, in chunks of at most 500 drivers.",
+   "title": "goway-loads publishes"
+  },
+  "publishBookingArrivalDetected": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/bookingArrivalDetected"
+   },
+   "description": "Published at most once per stop of a haul, from the location stream.",
+   "title": "goway-loads publishes"
   }
  },
  "components": {
@@ -10749,6 +10899,660 @@
        "org_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e04",
        "user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e07",
        "reason": "DECLINED"
+      }
+     }
+    ]
+   },
+   "driverRegionChanged": {
+    "name": "driver.region_changed",
+    "title": "Driver region changed",
+    "payload": {
+     "title": "DriverRegionChanged",
+     "description": "A driver's sticky GPS region moved: they went deep enough into another region or stayed there long enough.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+      },
+      "user_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "region_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "The region the driver is in now."
+      },
+      "previous_region_id": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "uuid",
+       "description": "The region before; null for the driver's first region."
+      },
+      "reason": {
+       "title": "RegionChangeReason",
+       "type": "string",
+       "enum": [
+        "first",
+        "depth",
+        "dwell"
+       ],
+       "description": "`first`: the first region the driver was placed in; `depth`: a fix `region_stick_km` inside the new region; `dwell`: fixes there for `region_dwell_minutes`."
+      },
+      "lat": {
+       "type": "number",
+       "minimum": -90,
+       "maximum": 90,
+       "description": "The fix that moved the region."
+      },
+      "lng": {
+       "type": "number",
+       "minimum": -180,
+       "maximum": 180
+      },
+      "at": {
+       "type": "string",
+       "format": "date-time",
+       "description": "When the phone recorded that fix."
+      }
+     },
+     "required": [
+      "event_id",
+      "user_id",
+      "region_id",
+      "previous_region_id",
+      "reason",
+      "lat",
+      "lng",
+      "at"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Depth",
+      "payload": {
+       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+       "user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+       "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
+       "previous_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e09",
+       "reason": "depth",
+       "lat": 40.3842,
+       "lng": 71.7843,
+       "at": "2026-12-03T08:05:00+00:00"
+      }
+     }
+    ]
+   },
+   "locationLatest": {
+    "name": "location.latest",
+    "title": "Newest driver location",
+    "payload": {
+     "title": "LocationLatest",
+     "description": "A driver's newest fix and whether the system may send them loads; published when a newer fix arrives or what the phone allows changes. Last write wins by `recorded_at`, then `reported_at`.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+      },
+      "user_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "recorded_at": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "date-time",
+       "description": "When the phone recorded the newest real fix; null before the first one."
+      },
+      "reported_at": {
+       "type": "string",
+       "format": "date-time",
+       "description": "When the batch carrying this state arrived."
+      },
+      "lat": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": -90,
+       "maximum": 90
+      },
+      "lng": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": -180,
+       "maximum": 180
+      },
+      "accuracy_m": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "health": {
+       "title": "LocationHealth",
+       "type": "string",
+       "enum": [
+        "ok",
+        "stale",
+        "no_permission",
+        "approximate",
+        "services_off"
+       ],
+       "description": "Whether the system may send loads by itself: `ok` needs an \"always\" permission, precise location, location services on and a fresh fix."
+      },
+      "fresh_until": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "date-time",
+       "description": "Past this the fix is stale (`location_fresh_minutes` after `recorded_at`); consumers treat the driver as `stale` from then on without another event."
+      },
+      "region_id": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "uuid",
+       "description": "The driver's sticky GPS region; null until the first one is known."
+      }
+     },
+     "required": [
+      "event_id",
+      "user_id",
+      "recorded_at",
+      "reported_at",
+      "lat",
+      "lng",
+      "accuracy_m",
+      "health",
+      "fresh_until",
+      "region_id"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Fresh",
+      "payload": {
+       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+       "user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+       "recorded_at": "2026-12-03T08:05:00+00:00",
+       "reported_at": "2026-12-03T08:06:10+00:00",
+       "lat": 41.3111,
+       "lng": 69.2797,
+       "accuracy_m": 8.0,
+       "health": "ok",
+       "fresh_until": "2026-12-03T08:25:00+00:00",
+       "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08"
+      }
+     }
+    ]
+   },
+   "driverHomeInferred": {
+    "name": "driver.home_inferred",
+    "title": "Driver home inferred",
+    "payload": {
+     "title": "DriverHomeInferred",
+     "description": "The nights of the last weeks name one region as a driver's home.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+      },
+      "user_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "region_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Where the driver spends most nights."
+      },
+      "nights": {
+       "type": "integer",
+       "minimum": 0,
+       "description": "Nights with a known region in the window."
+      },
+      "share": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1,
+       "description": "Share of those nights spent in `region_id`."
+      },
+      "window_days": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "inferred_at": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     "required": [
+      "event_id",
+      "user_id",
+      "region_id",
+      "nights",
+      "share",
+      "window_days",
+      "inferred_at"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Nights",
+      "payload": {
+       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+       "user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+       "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
+       "nights": 19,
+       "share": 0.79,
+       "window_days": 28,
+       "inferred_at": "2026-12-03T01:00:00+00:00"
+      }
+     }
+    ]
+   },
+   "driverHomeChanged": {
+    "name": "driver.home_changed",
+    "title": "Driver home changed",
+    "payload": {
+     "title": "DriverHomeChanged",
+     "description": "A driver's home region changed: set by the driver, inferred from their nights, or first taken from the profile.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+      },
+      "user_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "home_region_id": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "uuid",
+       "description": "Null when no home is known."
+      },
+      "source": {
+       "anyOf": [
+        {
+         "title": "HomeSource",
+         "type": "string",
+         "enum": [
+          "profile",
+          "auto",
+          "manual"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`manual` wins over `auto`; `profile` is the region the driver gave at sign-up."
+      },
+      "changed_at": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     "required": [
+      "event_id",
+      "user_id",
+      "home_region_id",
+      "source",
+      "changed_at"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Manual",
+      "payload": {
+       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+       "user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+       "home_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
+       "source": "manual",
+       "changed_at": "2026-12-03T08:05:00+00:00"
+      }
+     }
+    ]
+   },
+   "driverDirectionChanged": {
+    "name": "driver.direction_changed",
+    "title": "Driver direction changed",
+    "payload": {
+     "title": "DriverDirectionChanged",
+     "description": "The directions a driver takes loads in now changed: where they are free, their line or their home moved. Last write wins by `changed_at`.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+      },
+      "user_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "region_id": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "uuid",
+       "description": "Where the driver is free now (R); null when it is unknown."
+      },
+      "region_source": {
+       "anyOf": [
+        {
+         "title": "RegionSource",
+         "type": "string",
+         "enum": [
+          "haul",
+          "plan",
+          "gps"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Where `region_id` comes from: the drop-off of the haul under way, of the last booked plan, or the sticky GPS region; null when it is unknown."
+      },
+      "free_at": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "date-time",
+       "description": "When the driver is free in `region_id`: the haul's or plan's end, or now."
+      },
+      "home_region_id": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "uuid",
+       "description": "The home used for the rules."
+      },
+      "mode": {
+       "title": "DirectionMode",
+       "type": "string",
+       "enum": [
+        "line",
+        "return",
+        "auto_home",
+        "line_return",
+        "none",
+        "unknown"
+       ],
+       "description": "Which rule gave the directions: on the line's start (`line`) or end (`return`), outside the line and away from home (`auto_home`), at home or with no home known (`line_return`, towards both ends), no line and nothing to do (`none`), or the region unknown (`unknown`, the saved line's own directions)."
+      },
+      "directions": {
+       "type": "array",
+       "items": {
+        "title": "Direction",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "from_region_id": {
+          "type": "string",
+          "format": "uuid"
+         },
+         "to_region_id": {
+          "type": "string",
+          "format": "uuid"
+         }
+        },
+        "required": [
+         "from_region_id",
+         "to_region_id"
+        ]
+       },
+       "maxItems": 4,
+       "description": "Lanes the driver takes loads in, outbound first; empty for `none`."
+      },
+      "changed_at": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     "required": [
+      "event_id",
+      "user_id",
+      "region_id",
+      "region_source",
+      "free_at",
+      "home_region_id",
+      "mode",
+      "directions",
+      "changed_at"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Auto home",
+      "payload": {
+       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+       "user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+       "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e0a",
+       "region_source": "gps",
+       "free_at": "2026-12-03T08:05:00+00:00",
+       "home_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
+       "mode": "auto_home",
+       "directions": [
+        {
+         "from_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e0a",
+         "to_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08"
+        }
+       ],
+       "changed_at": "2026-12-03T08:05:00.123456+00:00"
+      }
+     }
+    ]
+   },
+   "loadMatched": {
+    "name": "load.matched",
+    "title": "Load matched drivers",
+    "payload": {
+     "title": "LoadMatched",
+     "description": "A load was posted that fits these drivers' directions and trucks; each is told by push, within their limits.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+      },
+      "load_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "from_region_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "to_region_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "plan": {
+       "type": "boolean",
+       "description": "A plan for a later pickup rather than an instant load."
+      },
+      "truck_class": {
+       "type": "string",
+       "description": "Truck class code from the reference list."
+      },
+      "amount": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0,
+       "description": "The load's price, whole so'm; null when it is negotiated."
+      },
+      "currency": {
+       "type": "string",
+       "minLength": 3,
+       "maxLength": 3
+      },
+      "pickup_from": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "date-time",
+       "description": "Start of the pickup window."
+      },
+      "drivers": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "minItems": 1,
+       "maxItems": 500,
+       "description": "Drivers to tell; a big audience comes in several events."
+      },
+      "matched_at": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     "required": [
+      "event_id",
+      "load_id",
+      "from_region_id",
+      "to_region_id",
+      "plan",
+      "truck_class",
+      "amount",
+      "currency",
+      "pickup_from",
+      "drivers",
+      "matched_at"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Plan",
+      "payload": {
+       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+       "load_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e02",
+       "from_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
+       "to_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e09",
+       "plan": true,
+       "truck_class": "tent",
+       "amount": 4500000,
+       "currency": "UZS",
+       "pickup_from": "2026-12-04T04:00:00+00:00",
+       "drivers": [
+        "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+        "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e07"
+       ],
+       "matched_at": "2026-12-03T08:05:00+00:00"
+      }
+     }
+    ]
+   },
+   "bookingArrivalDetected": {
+    "name": "booking.arrival_detected",
+    "title": "Arrival detected",
+    "payload": {
+     "title": "BookingArrivalDetected",
+     "description": "The driver's location came within the arrival radius of the haul's next stop before they said they arrived. The app asks \"Have you arrived?\"; nothing moves the haul by itself.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+      },
+      "booking_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "load_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "driver_user_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "carrier_org_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "stop": {
+       "title": "ArrivalStop",
+       "type": "string",
+       "enum": [
+        "pickup",
+        "dropoff"
+       ],
+       "description": "`pickup` while the driver is on the way to load, `dropoff` while the cargo is on the truck."
+      },
+      "distance_m": {
+       "type": "integer",
+       "minimum": 0,
+       "description": "Metres from the fix to the stop."
+      },
+      "detected_at": {
+       "type": "string",
+       "format": "date-time",
+       "description": "When the fix was taken."
+      }
+     },
+     "required": [
+      "event_id",
+      "booking_id",
+      "load_id",
+      "driver_user_id",
+      "carrier_org_id",
+      "stop",
+      "distance_m",
+      "detected_at"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Pickup",
+      "payload": {
+       "event_id": "01933a7e-6f3c-7d2a-9b1e-2c4d5e6f7a81",
+       "booking_id": "01933a7e-6f3c-7d2a-9b1e-2c4d5e6f7a82",
+       "load_id": "01933a7e-6f3c-7d2a-9b1e-2c4d5e6f7a83",
+       "driver_user_id": "01933a7e-6f3c-7d2a-9b1e-2c4d5e6f7a84",
+       "carrier_org_id": "01933a7e-6f3c-7d2a-9b1e-2c4d5e6f7a85",
+       "stop": "pickup",
+       "distance_m": 140,
+       "detected_at": "2026-12-03T09:14:00Z"
       }
      }
     ]

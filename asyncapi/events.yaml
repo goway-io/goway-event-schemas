@@ -183,7 +183,7 @@ channels:
       carrierLineChanged:
         $ref: '#/components/messages/carrierLineChanged'
     x-publisher: goway-auth
-    x-consumers: [goway-realtime]
+    x-consumers: [goway-loads, goway-realtime]
   carrierVerificationChanged:
     address: carrier.verification_changed
     description: A carrier organization's verification status moved.
@@ -704,6 +704,62 @@ channels:
         $ref: '#/components/messages/walletAutoTopupDisabled'
     x-publisher: goway-billing
     x-consumers: [goway-notify]
+  driverRegionChanged:
+    address: driver.region_changed
+    description: A driver's sticky GPS region moved.
+    messages:
+      driverRegionChanged:
+        $ref: '#/components/messages/driverRegionChanged'
+    x-publisher: goway-geo
+    x-consumers: [goway-loads]
+  locationLatest:
+    address: location.latest
+    description: A driver's newest fix and whether the system may send them loads.
+    messages:
+      locationLatest:
+        $ref: '#/components/messages/locationLatest'
+    x-publisher: goway-geo
+    x-consumers: [goway-loads, goway-realtime]
+  driverHomeInferred:
+    address: driver.home_inferred
+    description: The driver's nights name a home region.
+    messages:
+      driverHomeInferred:
+        $ref: '#/components/messages/driverHomeInferred'
+    x-publisher: goway-geo
+    x-consumers: [goway-auth]
+  driverHomeChanged:
+    address: driver.home_changed
+    description: A driver's home region changed.
+    messages:
+      driverHomeChanged:
+        $ref: '#/components/messages/driverHomeChanged'
+    x-publisher: goway-auth
+    x-consumers: [goway-loads]
+  driverDirectionChanged:
+    address: driver.direction_changed
+    description: The directions a driver takes loads in changed.
+    messages:
+      driverDirectionChanged:
+        $ref: '#/components/messages/driverDirectionChanged'
+    x-publisher: goway-loads
+    x-consumers: [goway-auth, goway-realtime]
+  loadMatched:
+    address: load.matched
+    description: A posted load fits drivers' directions and trucks.
+    messages:
+      loadMatched:
+        $ref: '#/components/messages/loadMatched'
+    x-publisher: goway-loads
+    x-consumers: [goway-notify]
+  bookingArrivalDetected:
+    address: booking.arrival_detected
+    description: The driver's location reached the haul's next stop before they said they arrived.
+    messages:
+      bookingArrivalDetected:
+        $ref: '#/components/messages/bookingArrivalDetected'
+    x-publisher: goway-loads
+    x-consumers: [goway-notify]
 operations:
   publishUserCreated:
     action: send
@@ -1135,6 +1191,41 @@ operations:
     channel:
       $ref: '#/channels/walletAutoTopupDisabled'
     description: "Published when a standing order stops by itself, never when its owner switches it off."
+  publishDriverRegionChanged:
+    action: send
+    channel:
+      $ref: '#/channels/driverRegionChanged'
+    description: Published when a batch of fixes moves the driver's sticky region.
+  publishLocationLatest:
+    action: send
+    channel:
+      $ref: '#/channels/locationLatest'
+    description: Published by a batch that brings a newer real fix or changes the driver's location health.
+  publishDriverHomeInferred:
+    action: send
+    channel:
+      $ref: '#/channels/driverHomeInferred'
+    description: Published by the nightly home job when the inferred home differs from the last one it named.
+  publishDriverHomeChanged:
+    action: send
+    channel:
+      $ref: '#/channels/driverHomeChanged'
+    description: Published when the driver sets a home, an inferred home is applied, or a home is first taken from the profile.
+  publishDriverDirectionChanged:
+    action: send
+    channel:
+      $ref: '#/channels/driverDirectionChanged'
+    description: Published when the driver's free region, line, home or bookings change the directions.
+  publishLoadMatched:
+    action: send
+    channel:
+      $ref: '#/channels/loadMatched'
+    description: Published once per posted load, in chunks of at most 500 drivers.
+  publishBookingArrivalDetected:
+    action: send
+    channel:
+      $ref: '#/channels/bookingArrivalDetected'
+    description: Published at most once per stop of a haul, from the location stream.
 components:
   messages:
     userCreated:
@@ -1567,3 +1658,38 @@ components:
       title: Automatic top-up switched off
       payload:
         $ref: '../schemas/events/wallet.auto_topup_disabled.json'
+    driverRegionChanged:
+      name: driver.region_changed
+      title: Driver region changed
+      payload:
+        $ref: '../schemas/events/driver.region_changed.json'
+    locationLatest:
+      name: location.latest
+      title: Newest driver location
+      payload:
+        $ref: '../schemas/events/location.latest.json'
+    driverHomeInferred:
+      name: driver.home_inferred
+      title: Driver home inferred
+      payload:
+        $ref: '../schemas/events/driver.home_inferred.json'
+    driverHomeChanged:
+      name: driver.home_changed
+      title: Driver home changed
+      payload:
+        $ref: '../schemas/events/driver.home_changed.json'
+    driverDirectionChanged:
+      name: driver.direction_changed
+      title: Driver direction changed
+      payload:
+        $ref: '../schemas/events/driver.direction_changed.json'
+    loadMatched:
+      name: load.matched
+      title: Load matched drivers
+      payload:
+        $ref: '../schemas/events/load.matched.json'
+    bookingArrivalDetected:
+      name: booking.arrival_detected
+      title: Arrival detected
+      payload:
+        $ref: '../schemas/events/booking.arrival_detected.json'
