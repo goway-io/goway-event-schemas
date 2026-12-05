@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "EarningsCredited",
+  "description": "Card income was credited to a carrier and waits out `payout_hold_hours`: a haul charged to the card, a share of a late cancellation's fee, or a card debt the shipper has since paid.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "org_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The carrier organization."
+    },
+    "booking_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "The haul the income came from; null when it came from none."
+    },
+    "load_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The load's short code, for example `GW-7F3K2M`; null when billing was not told it."
+    },
+    "kind": {
+      "type": "string",
+      "description": "Where it came from: `card_haul`, `card_cancel_fee_share` or `card_debt_settled` today. A consumer treats a kind it does not know as plain income."
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "What was credited, whole so'm (a bare integer; `currency` is UZS today)."
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "description": "ISO 4217 code; `UZS` today."
+    },
+    "available_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this credit may be withdrawn. ISO 8601 with offset, as Python's `isoformat()` writes it."
+    }
+  },
+  "required": [
+    "event_id",
+    "org_id",
+    "booking_id",
+    "load_code",
+    "kind",
+    "amount",
+    "currency",
+    "available_at"
+  ]
+}

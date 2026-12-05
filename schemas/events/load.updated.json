@@ -253,6 +253,14 @@
     "plan": {
       "type": "boolean",
       "description": "The pickup is scheduled more than goway-loads' instant horizon ahead: drivers book it from the plan list, and dispatch makes no instant offers for it."
+    },
+    "prepayment": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12."
     }
   },
   "required": [

@@ -89,6 +89,10 @@
         "card",
         "mixed"
       ]
+    },
+    "driver_late": {
+      "type": "boolean",
+      "description": "The shipper cancelled after the driver's `late_after` had passed with the truck not yet at the pickup: no fee, and it counts against the driver (`penalized`). Absent from events older than 2026-12."
     }
   },
   "required": [

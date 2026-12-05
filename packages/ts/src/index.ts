@@ -361,7 +361,8 @@ export type ServerFrame =
   | ChatMessageFrame
   | ChatReadFrame
   | ChatTypingFrame
-  | SupportMessageFrame;
+  | SupportMessageFrame
+  | GoalCompletedFrame;
 /**
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "SupportAuthor".
@@ -431,7 +432,7 @@ export type VehiclePhotoSide = "front" | "back" | "side" | "inside";
  */
 export type WalletSide = "carrier" | "shipper";
 /**
- * Ledger line kind. `cancel_fee`: a shipper owes the fee for cancelling after the driver set off; `cancel_fee_share`: the carrier's share of it. `card_topup`: the wallet was filled from a bank card, by hand or by its automatic top-up. `card_debt`: a card did not give all of a finished haul's price; the shipper owes the rest. `card_refund`: a card payment gave money back, to the shipper's wallet (positive), or took back from a carrier what they had already withdrawn (negative). `refund_payout`: a wallet credit was sent on to the shipper's card (negative), or came back when that payout failed (positive).
+ * Ledger line kind. `cancel_fee`: a shipper owes the fee for cancelling after the driver set off; `cancel_fee_share`: the carrier's share of it. `card_topup`: the wallet was filled from a bank card, by hand or by its automatic top-up. `card_debt`: a card did not give all of a finished haul's price; the shipper owes the rest. `card_refund`: a card payment gave money back, to the shipper's wallet (positive), or took back from a carrier what they had already withdrawn (negative). `refund_payout`: a wallet credit was sent on to the shipper's card (negative), or came back when that payout failed (positive). `goal`: a driver met a bonus goal's terms; the reward lands in the wallet.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "WalletEntryKind".
@@ -453,7 +454,8 @@ export type WalletEntryKind =
   | "bonus_release"
   | "bonus_discount"
   | "cancel_fee"
-  | "cancel_fee_share";
+  | "cancel_fee_share"
+  | "goal";
 
 export interface GowayEventSchemas {
   [k: string]: unknown;
@@ -722,6 +724,10 @@ export interface BookingCancelled {
    */
   load_code: string;
   payment_method?: PaymentMethod;
+  /**
+   * The shipper cancelled after the driver's `late_after` had passed with the truck not yet at the pickup: no fee, and it counts against the driver (`penalized`). Absent from events older than 2026-12.
+   */
+  driver_late?: boolean;
 }
 /**
  * The haul was cancelled; the app reads the booking for what it costs whom. The internal event's ids for organizations, recipients and the event itself never reach an app.
@@ -826,6 +832,14 @@ export interface BookingCompleted {
    * What the shipper pays for the haul, the total less their bonus, whole so'm (a bare integer; `currency` is UZS today). On a card haul this is what the card is charged.
    */
   client_pays?: number;
+  /**
+   * The booked truck's plate as written on the booking. Absent from events older than 2026-12.
+   */
+  vehicle_plate?: string | null;
+  /**
+   * The load's route length in kilometres; null when it was never measured. Absent from events older than 2026-12.
+   */
+  distance_km?: number | null;
 }
 /**
  * One priced line of the haul.
@@ -2420,6 +2434,46 @@ export interface DriverStatsChanged {
   rating_count: number;
 }
 /**
+ * Card income was credited to a carrier and waits out `payout_hold_hours`: a haul charged to the card, a share of a late cancellation's fee, or a card debt the shipper has since paid.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "EarningsCredited".
+ */
+export interface EarningsCredited {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  /**
+   * The carrier organization.
+   */
+  org_id: string;
+  /**
+   * The haul the income came from; null when it came from none.
+   */
+  booking_id: string | null;
+  /**
+   * The load's short code, for example `GW-7F3K2M`; null when billing was not told it.
+   */
+  load_code: string | null;
+  /**
+   * Where it came from: `card_haul`, `card_cancel_fee_share` or `card_debt_settled` today. A consumer treats a kind it does not know as plain income.
+   */
+  kind: string;
+  /**
+   * What was credited, whole so'm (a bare integer; `currency` is UZS today).
+   */
+  amount: number;
+  /**
+   * ISO 4217 code; `UZS` today.
+   */
+  currency: string;
+  /**
+   * When this credit may be withdrawn. ISO 8601 with offset, as Python's `isoformat()` writes it.
+   */
+  available_at: string;
+}
+/**
  * A carrier's income from hauls paid by card finished its wait and may now be withdrawn.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
@@ -2492,6 +2546,92 @@ export interface FrameError {
   params?: {
     [k: string]: unknown;
   };
+}
+/**
+ * A carrier met a bonus goal it had activated, and the reward was credited to its bonus balance.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "GoalCompleted".
+ */
+export interface GoalCompleted {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  /**
+   * The bonus goal.
+   */
+  goal_id: string;
+  /**
+   * The carrier's participation in it; also the id of the earned bonus the apps list.
+   */
+  enrollment_id: string;
+  /**
+   * The carrier organization that met it.
+   */
+  org_id: string;
+  /**
+   * The organization's members, so a consumer can reach each without its own member list.
+   */
+  user_ids: string[];
+  /**
+   * The goal's name by language code (`uz`, `ru`, `en`, ...); a language left out falls back to `uz`.
+   */
+  title: {
+    [k: string]: string;
+  };
+  /**
+   * The number the earned bonus is shown under, for example `B-2026-0418`.
+   */
+  receipt_no: string;
+  /**
+   * The reward credited, whole so'm (a bare integer; `currency` is UZS today).
+   */
+  amount: number;
+  /**
+   * ISO 4217 code; `UZS` today.
+   */
+  currency: string;
+  /**
+   * When the goal was met. ISO 8601 with offset, as Python's `isoformat()` writes it.
+   */
+  completed_at: string;
+}
+/**
+ * A bonus goal this carrier activated was met and the reward is in the bonus balance; the app re-reads `GET /billing/v1/goals` for the rest.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "GoalCompletedData".
+ */
+export interface GoalCompletedData {
+  goal_id: string;
+  /**
+   * The earned bonus's id in `GET /billing/v1/goals/earned`.
+   */
+  enrollment_id: string;
+  /**
+   * The reward, whole so'm (a bare integer; `currency` is UZS today).
+   */
+  amount: number;
+  currency: string;
+  /**
+   * When the goal was met, RFC 3339.
+   */
+  completed_at: string;
+}
+/**
+ * Frame `goal_completed` goway-realtime sends to an app.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "GoalCompletedFrame".
+ */
+export interface GoalCompletedFrame {
+  type: "goal_completed";
+  data: GoalCompletedData;
+  /**
+   * When the server sent the frame, RFC 3339 UTC.
+   */
+  ts: string;
 }
 /**
  * A coming service or a closed region that people voted for has opened. `user_ids` are the voters who asked to hear and were not told yet; a long list is split across several events with the same target. `name` is the service or region name in every language loads has it in.
@@ -2784,6 +2924,10 @@ export interface LoadPosted {
    * The pickup is scheduled more than goway-loads' instant horizon ahead: drivers book it from the plan list, and dispatch makes no instant offers for it.
    */
   plan: boolean;
+  /**
+   * Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12.
+   */
+  prepayment?: number | null;
 }
 /**
  * A load still open on the board was edited by its shipper or an operator: the price, the pickup window or the note. Carries the whole load as `load.posted` does, plus what changed.
@@ -2915,6 +3059,10 @@ export interface LoadUpdated {
    * The pickup is scheduled more than goway-loads' instant horizon ahead: drivers book it from the plan list, and dispatch makes no instant offers for it.
    */
   plan: boolean;
+  /**
+   * Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12.
+   */
+  prepayment?: number | null;
 }
 /**
  * A driver's newest fix and whether the system may send them loads; published when a newer fix arrives or what the phone allows changes. Last write wins by `recorded_at`, then `reported_at`.
@@ -3405,6 +3553,10 @@ export interface OfferProposed {
    */
   driver_net?: number | null;
   is_urgent: boolean;
+  /**
+   * Cash the sender hands the driver at loading, in minor units of `currency`; null when there is none. Absent from older servers.
+   */
+  prepayment?: number | null;
 }
 /**
  * Frame `offer_proposed` goway-realtime sends to an app.
@@ -3974,6 +4126,10 @@ export interface PaymentRefunded {
    * The platform's part of it, whole so'm (a bare integer; `currency` is UZS today): the haul's commission is no longer charged.
    */
   commission: number;
+  /**
+   * What the card still owes on the payment after the refund, whole so'm (a bare integer; `currency` is UZS today): 0 once the refund cancelled the debt. Absent from events older than 2026-12.
+   */
+  shortfall?: number;
 }
 /**
  * The sum blocked for a load was released without anything being taken: the load closed without a haul to pay for.

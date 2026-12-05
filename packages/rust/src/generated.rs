@@ -403,6 +403,9 @@ pub struct BookingCancelled {
     pub by: CancelledBy,
     pub carrier_org_id: ::uuid::Uuid,
     pub currency: BookingCancelledCurrency,
+    #[doc = "The shipper cancelled after the driver's `late_after` had passed with the truck not yet at the pickup: no fee, and it counts against the driver (`penalized`). Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub driver_late: ::std::option::Option<bool>,
     #[doc = "Null when no driver was assigned."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub driver_user_id: ::std::option::Option<::uuid::Uuid>,
@@ -565,6 +568,9 @@ pub struct BookingCompleted {
     pub completed_by: CompletedBy,
     #[doc = "ISO 4217 code; `UZS` today."]
     pub currency: BookingCompletedCurrency,
+    #[doc = "The load's route length in kilometres; null when it was never measured. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub distance_km: ::std::option::Option<f64>,
     pub driver_user_id: ::uuid::Uuid,
     #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
     pub event_id: ::uuid::Uuid,
@@ -579,6 +585,9 @@ pub struct BookingCompleted {
     #[doc = "Charges plus waiting, whole so'm (a bare integer; `currency` is UZS today); the code allows null."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub total_amount: ::std::option::Option<u64>,
+    #[doc = "The booked truck's plate as written on the booking. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub vehicle_plate: ::std::option::Option<::std::string::String>,
     #[doc = "What the waiting costs, whole so'm (a bare integer; `currency` is UZS today)."]
     pub waiting_amount: u64,
     #[doc = "Whether the waiting is charged to the shipper."]
@@ -2673,6 +2682,77 @@ pub struct DriverStatsChanged {
     pub rating_count: u64,
     pub user_id: ::uuid::Uuid,
 }
+#[doc = "Card income was credited to a carrier and waits out `payout_hold_hours`: a haul charged to the card, a share of a late cancellation's fee, or a card debt the shipper has since paid."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct EarningsCredited {
+    #[doc = "What was credited, whole so'm (a bare integer; `currency` is UZS today)."]
+    pub amount: ::std::num::NonZeroU64,
+    #[doc = "When this credit may be withdrawn. ISO 8601 with offset, as Python's `isoformat()` writes it."]
+    pub available_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "The haul the income came from; null when it came from none."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub booking_id: ::std::option::Option<::uuid::Uuid>,
+    #[doc = "ISO 4217 code; `UZS` today."]
+    pub currency: EarningsCreditedCurrency,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    #[doc = "Where it came from: `card_haul`, `card_cancel_fee_share` or `card_debt_settled` today. A consumer treats a kind it does not know as plain income."]
+    pub kind: ::std::string::String,
+    #[doc = "The load's short code, for example `GW-7F3K2M`; null when billing was not told it."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub load_code: ::std::option::Option<::std::string::String>,
+    #[doc = "The carrier organization."]
+    pub org_id: ::uuid::Uuid,
+}
+#[doc = "ISO 4217 code; `UZS` today."]
+#[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct EarningsCreditedCurrency(::std::string::String);
+impl ::std::ops::Deref for EarningsCreditedCurrency {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<EarningsCreditedCurrency> for ::std::string::String {
+    fn from(value: EarningsCreditedCurrency) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for EarningsCreditedCurrency {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 3usize {
+            return Err("longer than 3 characters".into());
+        }
+        if value.chars().count() < 3usize {
+            return Err("shorter than 3 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for EarningsCreditedCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for EarningsCreditedCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for EarningsCreditedCurrency {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+    }
+}
 #[doc = "A carrier's income from hauls paid by card finished its wait and may now be withdrawn."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct EarningsReleased {
@@ -2857,6 +2937,149 @@ impl ::std::convert::From<::serde_json::Map<::std::string::String, ::serde_json:
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct GoOnlineFrame {
     pub data: GoOnline,
+    #[serde(rename = "type")]
+    pub type_: ::std::string::String,
+}
+#[doc = "A carrier met a bonus goal it had activated, and the reward was credited to its bonus balance."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct GoalCompleted {
+    #[doc = "The reward credited, whole so'm (a bare integer; `currency` is UZS today)."]
+    pub amount: ::std::num::NonZeroU64,
+    #[doc = "When the goal was met. ISO 8601 with offset, as Python's `isoformat()` writes it."]
+    pub completed_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "ISO 4217 code; `UZS` today."]
+    pub currency: GoalCompletedCurrency,
+    #[doc = "The carrier's participation in it; also the id of the earned bonus the apps list."]
+    pub enrollment_id: ::uuid::Uuid,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    #[doc = "The bonus goal."]
+    pub goal_id: ::uuid::Uuid,
+    #[doc = "The carrier organization that met it."]
+    pub org_id: ::uuid::Uuid,
+    #[doc = "The number the earned bonus is shown under, for example `B-2026-0418`."]
+    pub receipt_no: ::std::string::String,
+    #[doc = "The goal's name by language code (`uz`, `ru`, `en`, ...); a language left out falls back to `uz`."]
+    pub title: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
+    #[doc = "The organization's members, so a consumer can reach each without its own member list."]
+    pub user_ids: ::std::vec::Vec<::uuid::Uuid>,
+}
+#[doc = "ISO 4217 code; `UZS` today."]
+#[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct GoalCompletedCurrency(::std::string::String);
+impl ::std::ops::Deref for GoalCompletedCurrency {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<GoalCompletedCurrency> for ::std::string::String {
+    fn from(value: GoalCompletedCurrency) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for GoalCompletedCurrency {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 3usize {
+            return Err("longer than 3 characters".into());
+        }
+        if value.chars().count() < 3usize {
+            return Err("shorter than 3 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for GoalCompletedCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for GoalCompletedCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for GoalCompletedCurrency {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+    }
+}
+#[doc = "A bonus goal this carrier activated was met and the reward is in the bonus balance; the app re-reads `GET /billing/v1/goals` for the rest."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct GoalCompletedData {
+    #[doc = "The reward, whole so'm (a bare integer; `currency` is UZS today)."]
+    pub amount: ::std::num::NonZeroU64,
+    #[doc = "When the goal was met, RFC 3339."]
+    pub completed_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    pub currency: GoalCompletedDataCurrency,
+    #[doc = "The earned bonus's id in `GET /billing/v1/goals/earned`."]
+    pub enrollment_id: ::uuid::Uuid,
+    pub goal_id: ::uuid::Uuid,
+}
+#[doc = "`GoalCompletedDataCurrency`"]
+#[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct GoalCompletedDataCurrency(::std::string::String);
+impl ::std::ops::Deref for GoalCompletedDataCurrency {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<GoalCompletedDataCurrency> for ::std::string::String {
+    fn from(value: GoalCompletedDataCurrency) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for GoalCompletedDataCurrency {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 3usize {
+            return Err("longer than 3 characters".into());
+        }
+        if value.chars().count() < 3usize {
+            return Err("shorter than 3 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for GoalCompletedDataCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for GoalCompletedDataCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for GoalCompletedDataCurrency {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+    }
+}
+#[doc = "Frame `goal_completed` goway-realtime sends to an app."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct GoalCompletedFrame {
+    pub data: GoalCompletedData,
+    #[doc = "When the server sent the frame, RFC 3339 UTC."]
+    pub ts: ::chrono::DateTime<::chrono::offset::Utc>,
     #[serde(rename = "type")]
     pub type_: ::std::string::String,
 }
@@ -3473,6 +3696,9 @@ pub struct LoadPosted {
     pub pickup_to: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
     #[doc = "The pickup is scheduled more than goway-loads' instant horizon ahead: drivers book it from the plan list, and dispatch makes no instant offers for it."]
     pub plan: bool,
+    #[doc = "Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub prepayment: ::std::option::Option<::std::num::NonZeroU64>,
     pub price_mode: PriceMode,
     #[doc = "Present, and true, only when a cancelled booking put the load back."]
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -3610,6 +3836,9 @@ pub struct LoadUpdated {
     pub pickup_to: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
     #[doc = "The pickup is scheduled more than goway-loads' instant horizon ahead: drivers book it from the plan list, and dispatch makes no instant offers for it."]
     pub plan: bool,
+    #[doc = "Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub prepayment: ::std::option::Option<::std::num::NonZeroU64>,
     pub price_mode: PriceMode,
     #[doc = "Pickup and drop-off stops together."]
     pub stops_count: u64,
@@ -4434,6 +4663,9 @@ pub struct OfferProposed {
     #[doc = "Latest pickup, also the posting's expiry; null when not given. ISO 8601 with offset, as Python's `isoformat()` writes it."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub pickup_to: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[doc = "Cash the sender hands the driver at loading, in minor units of `currency`; null when there is none. Absent from older servers."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub prepayment: ::std::option::Option<::std::num::NonZeroU64>,
     pub server_time: ::chrono::DateTime<::chrono::offset::Utc>,
     #[doc = "Pickup and drop-off stops together."]
     pub stops_count: u64,
@@ -5384,6 +5616,9 @@ pub struct PaymentRefunded {
     pub payment_id: ::uuid::Uuid,
     #[doc = "The shipper organization."]
     pub shipper_org_id: ::uuid::Uuid,
+    #[doc = "What the card still owes on the payment after the refund, whole so'm (a bare integer; `currency` is UZS today): 0 once the refund cancelled the debt. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub shortfall: ::std::option::Option<u64>,
     #[doc = "The person whose card pays."]
     pub user_id: ::uuid::Uuid,
 }
@@ -6392,6 +6627,13 @@ pub enum ServerFrame {
     #[serde(rename = "support_message")]
     SupportMessage {
         data: SupportMessageData,
+        #[doc = "When the server sent the frame, RFC 3339 UTC."]
+        ts: ::chrono::DateTime<::chrono::offset::Utc>,
+    },
+    #[doc = "Frame `goal_completed` goway-realtime sends to an app."]
+    #[serde(rename = "goal_completed")]
+    GoalCompleted {
+        data: GoalCompletedData,
         #[doc = "When the server sent the frame, RFC 3339 UTC."]
         ts: ::chrono::DateTime<::chrono::offset::Utc>,
     },
@@ -7812,7 +8054,7 @@ pub struct WalletEligibilityChanged {
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub user_id: ::std::option::Option<::uuid::Uuid>,
 }
-#[doc = "Ledger line kind. `cancel_fee`: a shipper owes the fee for cancelling after the driver set off; `cancel_fee_share`: the carrier's share of it. `card_topup`: the wallet was filled from a bank card, by hand or by its automatic top-up. `card_debt`: a card did not give all of a finished haul's price; the shipper owes the rest. `card_refund`: a card payment gave money back, to the shipper's wallet (positive), or took back from a carrier what they had already withdrawn (negative). `refund_payout`: a wallet credit was sent on to the shipper's card (negative), or came back when that payout failed (positive)."]
+#[doc = "Ledger line kind. `cancel_fee`: a shipper owes the fee for cancelling after the driver set off; `cancel_fee_share`: the carrier's share of it. `card_topup`: the wallet was filled from a bank card, by hand or by its automatic top-up. `card_debt`: a card did not give all of a finished haul's price; the shipper owes the rest. `card_refund`: a card payment gave money back, to the shipper's wallet (positive), or took back from a carrier what they had already withdrawn (negative). `refund_payout`: a wallet credit was sent on to the shipper's card (negative), or came back when that payout failed (positive). `goal`: a driver met a bonus goal's terms; the reward lands in the wallet."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum WalletEntryKind {
     #[serde(rename = "commission")]
@@ -7849,6 +8091,8 @@ pub enum WalletEntryKind {
     CancelFee,
     #[serde(rename = "cancel_fee_share")]
     CancelFeeShare,
+    #[serde(rename = "goal")]
+    Goal,
 }
 impl ::std::fmt::Display for WalletEntryKind {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
@@ -7870,6 +8114,7 @@ impl ::std::fmt::Display for WalletEntryKind {
             Self::BonusDiscount => f.write_str("bonus_discount"),
             Self::CancelFee => f.write_str("cancel_fee"),
             Self::CancelFeeShare => f.write_str("cancel_fee_share"),
+            Self::Goal => f.write_str("goal"),
         }
     }
 }
@@ -7894,6 +8139,7 @@ impl ::std::str::FromStr for WalletEntryKind {
             "bonus_discount" => Ok(Self::BonusDiscount),
             "cancel_fee" => Ok(Self::CancelFee),
             "cancel_fee_share" => Ok(Self::CancelFeeShare),
+            "goal" => Ok(Self::Goal),
             _ => Err("invalid value".into()),
         }
     }

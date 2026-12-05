@@ -1,0 +1,11 @@
+{
+  "type": "goal_completed",
+  "data": {
+    "goal_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e02",
+    "enrollment_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e03",
+    "amount": 150000,
+    "currency": "UZS",
+    "completed_at": "2026-11-29T14:05:00.000Z"
+  },
+  "ts": "2026-11-29T14:05:01.000Z"
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GoalCompleted",
+  "description": "A carrier met a bonus goal it had activated, and the reward was credited to its bonus balance.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "goal_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The bonus goal."
+    },
+    "enrollment_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The carrier's participation in it; also the id of the earned bonus the apps list."
+    },
+    "org_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The carrier organization that met it."
+    },
+    "user_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "uniqueItems": true,
+      "description": "The organization's members, so a consumer can reach each without its own member list."
+    },
+    "title": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The goal's name by language code (`uz`, `ru`, `en`, ...); a language left out falls back to `uz`."
+    },
+    "receipt_no": {
+      "type": "string",
+      "description": "The number the earned bonus is shown under, for example `B-2026-0418`."
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The reward credited, whole so'm (a bare integer; `currency` is UZS today)."
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "description": "ISO 4217 code; `UZS` today."
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the goal was met. ISO 8601 with offset, as Python's `isoformat()` writes it."
+    }
+  },
+  "required": [
+    "event_id",
+    "goal_id",
+    "enrollment_id",
+    "org_id",
+    "user_ids",
+    "title",
+    "receipt_no",
+    "amount",
+    "currency",
+    "completed_at"
+  ]
+}

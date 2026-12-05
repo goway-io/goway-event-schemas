@@ -105,6 +105,8 @@ channels:
         $ref: '#/components/messages/driverLocation'
       verificationChanged:
         $ref: '#/components/messages/verificationChanged'
+      goalCompleted:
+        $ref: '#/components/messages/goalCompleted'
       offersBlocked:
         $ref: '#/components/messages/offersBlocked'
       offersUnblocked:
@@ -177,6 +179,7 @@ operations:
       - $ref: '#/channels/socket/messages/bookingCancelled'
       - $ref: '#/channels/socket/messages/driverLocation'
       - $ref: '#/channels/socket/messages/verificationChanged'
+      - $ref: '#/channels/socket/messages/goalCompleted'
       - $ref: '#/channels/socket/messages/offersBlocked'
       - $ref: '#/channels/socket/messages/offersUnblocked'
       - $ref: '#/channels/socket/messages/searchProgress'
@@ -306,6 +309,11 @@ components:
       title: Verification changed
       payload:
         $ref: '../schemas/frames/server/verification_changed.json'
+    goalCompleted:
+      name: goal_completed
+      title: Bonus goal met
+      payload:
+        $ref: '../schemas/frames/server/goal_completed.json'
     offersBlocked:
       name: offers_blocked
       title: Offers blocked

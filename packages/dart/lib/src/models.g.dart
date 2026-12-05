@@ -1487,6 +1487,66 @@ Map<String, dynamic> _$FrameErrorToJson(FrameError instance) =>
       'type': ?instance.type,
     };
 
+GoalCompletedFrame _$GoalCompletedFrameFromJson(Map<String, dynamic> json) =>
+    $checkedCreate('GoalCompletedFrame', json, ($checkedConvert) {
+      final val = GoalCompletedFrame(
+        data: $checkedConvert(
+          'data',
+          (v) => GoalCompletedData.fromJson(v as Map<String, dynamic>),
+        ),
+        ts: $checkedConvert('ts', (v) => DateTime.parse(v as String)),
+        type: $checkedConvert(
+          'type',
+          (v) => $enumDecode(_$GoalCompletedFrameTypeEnumMap, v),
+        ),
+      );
+      return val;
+    });
+
+Map<String, dynamic> _$GoalCompletedFrameToJson(GoalCompletedFrame instance) =>
+    <String, dynamic>{
+      'data': instance.data,
+      'ts': instance.ts.toIso8601String(),
+      'type': _$GoalCompletedFrameTypeEnumMap[instance.type]!,
+    };
+
+const _$GoalCompletedFrameTypeEnumMap = {
+  GoalCompletedFrameType.GOAL_COMPLETED: 'goal_completed',
+};
+
+GoalCompletedData _$GoalCompletedDataFromJson(Map<String, dynamic> json) =>
+    $checkedCreate(
+      'GoalCompletedData',
+      json,
+      ($checkedConvert) {
+        final val = GoalCompletedData(
+          amount: $checkedConvert('amount', (v) => (v as num).toInt()),
+          completedAt: $checkedConvert(
+            'completed_at',
+            (v) => DateTime.parse(v as String),
+          ),
+          currency: $checkedConvert('currency', (v) => v as String),
+          enrollmentId: $checkedConvert('enrollment_id', (v) => v as String),
+          goalId: $checkedConvert('goal_id', (v) => v as String),
+        );
+        return val;
+      },
+      fieldKeyMap: const {
+        'completedAt': 'completed_at',
+        'enrollmentId': 'enrollment_id',
+        'goalId': 'goal_id',
+      },
+    );
+
+Map<String, dynamic> _$GoalCompletedDataToJson(GoalCompletedData instance) =>
+    <String, dynamic>{
+      'amount': instance.amount,
+      'completed_at': instance.completedAt.toIso8601String(),
+      'currency': instance.currency,
+      'enrollment_id': instance.enrollmentId,
+      'goal_id': instance.goalId,
+    };
+
 KickedFrame _$KickedFrameFromJson(Map<String, dynamic> json) =>
     $checkedCreate('KickedFrame', json, ($checkedConvert) {
       final val = KickedFrame(
@@ -1653,6 +1713,7 @@ OfferProposed _$OfferProposedFromJson(
         'pickup_to',
         (v) => v == null ? null : DateTime.parse(v as String),
       ),
+      prepayment: $checkedConvert('prepayment', (v) => (v as num?)?.toInt()),
       serverTime: $checkedConvert(
         'server_time',
         (v) => DateTime.parse(v as String),
@@ -1716,6 +1777,7 @@ Map<String, dynamic> _$OfferProposedToJson(OfferProposed instance) =>
       'pickup_distance_km': ?instance.pickupDistanceKm,
       'pickup_from': ?instance.pickupFrom?.toIso8601String(),
       'pickup_to': ?instance.pickupTo?.toIso8601String(),
+      'prepayment': ?instance.prepayment,
       'server_time': instance.serverTime.toIso8601String(),
       'stops_count': instance.stopsCount,
       'to_region_id': instance.toRegionId,

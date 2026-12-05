@@ -303,7 +303,7 @@
   },
   "carrierVerificationChanged": {
    "address": "carrier.verification_changed",
-   "description": "A carrier organization's verification status moved.\n\nPublished by `goway-auth`; consumed by `goway-loads`, `goway-notify` and `goway-realtime`.",
+   "description": "A carrier organization's verification status moved.\n\nPublished by `goway-auth`; consumed by `goway-billing`, `goway-loads`, `goway-notify` and `goway-realtime`.",
    "messages": {
     "carrierVerificationChanged": {
      "$ref": "#/components/messages/carrierVerificationChanged"
@@ -311,6 +311,7 @@
    },
    "x-publisher": "goway-auth",
    "x-consumers": [
+    "goway-billing",
     "goway-loads",
     "goway-notify",
     "goway-realtime"
@@ -355,7 +356,7 @@
   },
   "driverStatsChanged": {
    "address": "driver.stats_changed",
-   "description": "A driver's completed-haul count or rating changed.\n\nPublished by `goway-auth`; consumed by `goway-loads`.",
+   "description": "A driver's completed-haul count or rating changed.\n\nPublished by `goway-auth`; consumed by `goway-billing` and `goway-loads`.",
    "messages": {
     "driverStatsChanged": {
      "$ref": "#/components/messages/driverStatsChanged"
@@ -363,6 +364,7 @@
    },
    "x-publisher": "goway-auth",
    "x-consumers": [
+    "goway-billing",
     "goway-loads"
    ]
   },
@@ -1029,6 +1031,33 @@
    "x-publisher": "goway-billing",
    "x-consumers": [
     "goway-notify"
+   ]
+  },
+  "earningsCredited": {
+   "address": "earnings.credited",
+   "description": "Card income credited.\n\nPublished by `goway-billing`; consumed by `goway-loads`.",
+   "messages": {
+    "earningsCredited": {
+     "$ref": "#/components/messages/earningsCredited"
+    }
+   },
+   "x-publisher": "goway-billing",
+   "x-consumers": [
+    "goway-loads"
+   ]
+  },
+  "goalCompleted": {
+   "address": "goal.completed",
+   "description": "Bonus goal met.\n\nPublished by `goway-billing`; consumed by `goway-notify` and `goway-realtime`.",
+   "messages": {
+    "goalCompleted": {
+     "$ref": "#/components/messages/goalCompleted"
+    }
+   },
+   "x-publisher": "goway-billing",
+   "x-consumers": [
+    "goway-notify",
+    "goway-realtime"
    ]
   },
   "payoutRequested": {
@@ -1862,6 +1891,22 @@
     "$ref": "#/channels/earningsReleased"
    },
    "description": "Published when the worker frees card income whose `payout_hold_hours` are over, once per organization and pass.",
+   "title": "goway-billing publishes"
+  },
+  "publishEarningsCredited": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/earningsCredited"
+   },
+   "description": "Published with every credit of card income to a carrier, in the transaction that books it.",
+   "title": "goway-billing publishes"
+  },
+  "publishGoalCompleted": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/goalCompleted"
+   },
+   "description": "Published when a completed haul brings an activated bonus goal to its target and the reward is credited.",
    "title": "goway-billing publishes"
   },
   "publishPayoutRequested": {
@@ -4474,6 +4519,14 @@
       "plan": {
        "type": "boolean",
        "description": "The pickup is scheduled more than goway-loads' instant horizon ahead: drivers book it from the plan list, and dispatch makes no instant offers for it."
+      },
+      "prepayment": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 1,
+       "description": "Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12."
       }
      },
      "required": [
@@ -5500,6 +5553,20 @@
        "type": "integer",
        "minimum": 0,
        "description": "What the shipper pays for the haul, the total less their bonus, whole so'm (a bare integer; `currency` is UZS today). On a card haul this is what the card is charged."
+      },
+      "vehicle_plate": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "description": "The booked truck's plate as written on the booking. Absent from events older than 2026-12."
+      },
+      "distance_km": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "The load's route length in kilometres; null when it was never measured. Absent from events older than 2026-12."
       }
      },
      "required": [
@@ -5714,6 +5781,10 @@
         "card",
         "mixed"
        ]
+      },
+      "driver_late": {
+       "type": "boolean",
+       "description": "The shipper cancelled after the driver's `late_after` had passed with the truck not yet at the pickup: no fee, and it counts against the driver (`penalized`). Absent from events older than 2026-12."
       }
      },
      "required": [
@@ -6252,9 +6323,10 @@
         "bonus_release",
         "bonus_discount",
         "cancel_fee",
-        "cancel_fee_share"
+        "cancel_fee_share",
+        "goal"
        ],
-       "description": "Ledger line kind. `cancel_fee`: a shipper owes the fee for cancelling after the driver set off; `cancel_fee_share`: the carrier's share of it. `card_topup`: the wallet was filled from a bank card, by hand or by its automatic top-up. `card_debt`: a card did not give all of a finished haul's price; the shipper owes the rest. `card_refund`: a card payment gave money back, to the shipper's wallet (positive), or took back from a carrier what they had already withdrawn (negative). `refund_payout`: a wallet credit was sent on to the shipper's card (negative), or came back when that payout failed (positive)."
+       "description": "Ledger line kind. `cancel_fee`: a shipper owes the fee for cancelling after the driver set off; `cancel_fee_share`: the carrier's share of it. `card_topup`: the wallet was filled from a bank card, by hand or by its automatic top-up. `card_debt`: a card did not give all of a finished haul's price; the shipper owes the rest. `card_refund`: a card payment gave money back, to the shipper's wallet (positive), or took back from a carrier what they had already withdrawn (negative). `refund_payout`: a wallet credit was sent on to the shipper's card (negative), or came back when that payout failed (positive). `goal`: a driver met a bonus goal's terms; the reward lands in the wallet."
       },
       "amount": {
        "type": "integer",
@@ -7670,6 +7742,14 @@
       "plan": {
        "type": "boolean",
        "description": "The pickup is scheduled more than goway-loads' instant horizon ahead: drivers book it from the plan list, and dispatch makes no instant offers for it."
+      },
+      "prepayment": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 1,
+       "description": "Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12."
       }
      },
      "required": [
@@ -10007,6 +10087,190 @@
      }
     ]
    },
+   "earningsCredited": {
+    "name": "earnings.credited",
+    "title": "Card income credited",
+    "payload": {
+     "title": "EarningsCredited",
+     "description": "Card income was credited to a carrier and waits out `payout_hold_hours`: a haul charged to the card, a share of a late cancellation's fee, or a card debt the shipper has since paid.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+      },
+      "org_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "The carrier organization."
+      },
+      "booking_id": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "uuid",
+       "description": "The haul the income came from; null when it came from none."
+      },
+      "load_code": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "description": "The load's short code, for example `GW-7F3K2M`; null when billing was not told it."
+      },
+      "kind": {
+       "type": "string",
+       "description": "Where it came from: `card_haul`, `card_cancel_fee_share` or `card_debt_settled` today. A consumer treats a kind it does not know as plain income."
+      },
+      "amount": {
+       "type": "integer",
+       "minimum": 1,
+       "description": "What was credited, whole so'm (a bare integer; `currency` is UZS today)."
+      },
+      "currency": {
+       "type": "string",
+       "minLength": 3,
+       "maxLength": 3,
+       "description": "ISO 4217 code; `UZS` today."
+      },
+      "available_at": {
+       "type": "string",
+       "format": "date-time",
+       "description": "When this credit may be withdrawn. ISO 8601 with offset, as Python's `isoformat()` writes it."
+      }
+     },
+     "required": [
+      "event_id",
+      "org_id",
+      "booking_id",
+      "load_code",
+      "kind",
+      "amount",
+      "currency",
+      "available_at"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Card haul",
+      "payload": {
+       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+       "org_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e04",
+       "booking_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e05",
+       "load_code": "GW-7F3K2M",
+       "kind": "card_haul",
+       "amount": 1899392,
+       "currency": "UZS",
+       "available_at": "2026-12-06T18:42:00+00:00"
+      }
+     }
+    ]
+   },
+   "goalCompleted": {
+    "name": "goal.completed",
+    "title": "Bonus goal met",
+    "payload": {
+     "title": "GoalCompleted",
+     "description": "A carrier met a bonus goal it had activated, and the reward was credited to its bonus balance.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+      },
+      "goal_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "The bonus goal."
+      },
+      "enrollment_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "The carrier's participation in it; also the id of the earned bonus the apps list."
+      },
+      "org_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "The carrier organization that met it."
+      },
+      "user_ids": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "uniqueItems": true,
+       "description": "The organization's members, so a consumer can reach each without its own member list."
+      },
+      "title": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       },
+       "description": "The goal's name by language code (`uz`, `ru`, `en`, ...); a language left out falls back to `uz`."
+      },
+      "receipt_no": {
+       "type": "string",
+       "description": "The number the earned bonus is shown under, for example `B-2026-0418`."
+      },
+      "amount": {
+       "type": "integer",
+       "minimum": 1,
+       "description": "The reward credited, whole so'm (a bare integer; `currency` is UZS today)."
+      },
+      "currency": {
+       "type": "string",
+       "minLength": 3,
+       "maxLength": 3,
+       "description": "ISO 4217 code; `UZS` today."
+      },
+      "completed_at": {
+       "type": "string",
+       "format": "date-time",
+       "description": "When the goal was met. ISO 8601 with offset, as Python's `isoformat()` writes it."
+      }
+     },
+     "required": [
+      "event_id",
+      "goal_id",
+      "enrollment_id",
+      "org_id",
+      "user_ids",
+      "title",
+      "receipt_no",
+      "amount",
+      "currency",
+      "completed_at"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Weekly trips",
+      "payload": {
+       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+       "goal_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e02",
+       "enrollment_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e03",
+       "org_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e04",
+       "user_ids": [
+        "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06"
+       ],
+       "title": {
+        "uz": "Hafta ichida 8 ta safar",
+        "ru": "8 рейсов за неделю"
+       },
+       "receipt_no": "B-2026-0418",
+       "amount": 150000,
+       "currency": "UZS",
+       "completed_at": "2026-11-29T14:05:00+00:00"
+      }
+     }
+    ]
+   },
    "payoutRequested": {
     "name": "payout.requested",
     "title": "Payout requested",
@@ -10323,6 +10587,11 @@
        "type": "integer",
        "minimum": 0,
        "description": "The platform's part of it, whole so'm (a bare integer; `currency` is UZS today): the haul's commission is no longer charged."
+      },
+      "shortfall": {
+       "type": "integer",
+       "minimum": 0,
+       "description": "What the card still owes on the payment after the refund, whole so'm (a bare integer; `currency` is UZS today): 0 once the refund cancelled the debt. Absent from events older than 2026-12."
       }
      },
      "required": [

@@ -191,7 +191,7 @@ channels:
       carrierVerificationChanged:
         $ref: '#/components/messages/carrierVerificationChanged'
     x-publisher: goway-auth
-    x-consumers: [goway-loads, goway-notify, goway-realtime]
+    x-consumers: [goway-billing, goway-loads, goway-notify, goway-realtime]
   carrierVehicleReviewed:
     address: carrier.vehicle_reviewed
     description: One truck's review moved; its status also rides on vehicle.upserted.
@@ -223,7 +223,7 @@ channels:
       driverStatsChanged:
         $ref: '#/components/messages/driverStatsChanged'
     x-publisher: goway-auth
-    x-consumers: [goway-loads]
+    x-consumers: [goway-billing, goway-loads]
   loadPosted:
     address: load.posted
     description: 'A load is open on the board: newly posted, or back after a cancelled booking.'
@@ -624,6 +624,22 @@ channels:
         $ref: '#/components/messages/earningsReleased'
     x-publisher: goway-billing
     x-consumers: [goway-notify]
+  earningsCredited:
+    address: earnings.credited
+    description: "Card income credited."
+    messages:
+      earningsCredited:
+        $ref: '#/components/messages/earningsCredited'
+    x-publisher: goway-billing
+    x-consumers: [goway-loads]
+  goalCompleted:
+    address: goal.completed
+    description: "Bonus goal met."
+    messages:
+      goalCompleted:
+        $ref: '#/components/messages/goalCompleted'
+    x-publisher: goway-billing
+    x-consumers: [goway-notify, goway-realtime]
   payoutRequested:
     address: payout.requested
     description: "Payout requested."
@@ -1141,6 +1157,16 @@ operations:
     channel:
       $ref: '#/channels/earningsReleased'
     description: "Published when the worker frees card income whose `payout_hold_hours` are over, once per organization and pass."
+  publishEarningsCredited:
+    action: send
+    channel:
+      $ref: '#/channels/earningsCredited'
+    description: "Published with every credit of card income to a carrier, in the transaction that books it."
+  publishGoalCompleted:
+    action: send
+    channel:
+      $ref: '#/channels/goalCompleted'
+    description: "Published when a completed haul brings an activated bonus goal to its target and the reward is credited."
   publishPayoutRequested:
     action: send
     channel:
@@ -1608,6 +1634,16 @@ components:
       title: Card income released
       payload:
         $ref: '../schemas/events/earnings.released.json'
+    earningsCredited:
+      name: earnings.credited
+      title: Card income credited
+      payload:
+        $ref: '../schemas/events/earnings.credited.json'
+    goalCompleted:
+      name: goal.completed
+      title: Bonus goal met
+      payload:
+        $ref: '../schemas/events/goal.completed.json'
     payoutRequested:
       name: payout.requested
       title: Payout requested

@@ -900,6 +900,48 @@ class DriverStatsChanged(BaseModel):
     rating_count: Annotated[int, Field(ge=0)]
 
 
+class EarningsCredited(BaseModel):
+    """
+    Card income was credited to a carrier and waits out `payout_hold_hours`: a haul charged to the card, a share of a late cancellation's fee, or a card debt the shipper has since paid.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    org_id: UUID
+    """
+    The carrier organization.
+    """
+    booking_id: UUID | None
+    """
+    The haul the income came from; null when it came from none.
+    """
+    load_code: str | None
+    """
+    The load's short code, for example `GW-7F3K2M`; null when billing was not told it.
+    """
+    kind: str
+    """
+    Where it came from: `card_haul`, `card_cancel_fee_share` or `card_debt_settled` today. A consumer treats a kind it does not know as plain income.
+    """
+    amount: Annotated[int, Field(ge=1)]
+    """
+    What was credited, whole so'm (a bare integer; `currency` is UZS today).
+    """
+    currency: Annotated[str, Field(max_length=3, min_length=3)]
+    """
+    ISO 4217 code; `UZS` today.
+    """
+    available_at: AwareDatetime
+    """
+    When this credit may be withdrawn. ISO 8601 with offset, as Python's `isoformat()` writes it.
+    """
+
+
 class EarningsReleased(BaseModel):
     """
     A carrier's income from hauls paid by card finished its wait and may now be withdrawn.
@@ -1009,6 +1051,96 @@ class GoOnlineFrame(BaseModel):
     )
     type: Literal["go_online"]
     data: GoOnline
+
+
+class GoalCompleted(BaseModel):
+    """
+    A carrier met a bonus goal it had activated, and the reward was credited to its bonus balance.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    goal_id: UUID
+    """
+    The bonus goal.
+    """
+    enrollment_id: UUID
+    """
+    The carrier's participation in it; also the id of the earned bonus the apps list.
+    """
+    org_id: UUID
+    """
+    The carrier organization that met it.
+    """
+    user_ids: list[UUID]
+    """
+    The organization's members, so a consumer can reach each without its own member list.
+    """
+    title: dict[str, str]
+    """
+    The goal's name by language code (`uz`, `ru`, `en`, ...); a language left out falls back to `uz`.
+    """
+    receipt_no: str
+    """
+    The number the earned bonus is shown under, for example `B-2026-0418`.
+    """
+    amount: Annotated[int, Field(ge=1)]
+    """
+    The reward credited, whole so'm (a bare integer; `currency` is UZS today).
+    """
+    currency: Annotated[str, Field(max_length=3, min_length=3)]
+    """
+    ISO 4217 code; `UZS` today.
+    """
+    completed_at: AwareDatetime
+    """
+    When the goal was met. ISO 8601 with offset, as Python's `isoformat()` writes it.
+    """
+
+
+class GoalCompletedData(BaseModel):
+    """
+    A bonus goal this carrier activated was met and the reward is in the bonus balance; the app re-reads `GET /billing/v1/goals` for the rest.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    goal_id: UUID
+    enrollment_id: UUID
+    """
+    The earned bonus's id in `GET /billing/v1/goals/earned`.
+    """
+    amount: Annotated[int, Field(ge=1)]
+    """
+    The reward, whole so'm (a bare integer; `currency` is UZS today).
+    """
+    currency: Annotated[str, Field(max_length=3, min_length=3)]
+    completed_at: AwareDatetime
+    """
+    When the goal was met, RFC 3339.
+    """
+
+
+class GoalCompletedFrame(BaseModel):
+    """
+    Frame `goal_completed` goway-realtime sends to an app.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    type: Literal["goal_completed"]
+    data: GoalCompletedData
+    ts: AwareDatetime
+    """
+    When the server sent the frame, RFC 3339 UTC.
+    """
 
 
 class HomeSource(StrEnum):
@@ -2107,6 +2239,10 @@ class PaymentRefunded(BaseModel):
     commission: Annotated[int, Field(ge=0)]
     """
     The platform's part of it, whole so'm (a bare integer; `currency` is UZS today): the haul's commission is no longer charged.
+    """
+    shortfall: Annotated[int | None, Field(ge=0)] = None
+    """
+    What the card still owes on the payment after the refund, whole so'm (a bare integer; `currency` is UZS today): 0 once the refund cancelled the debt. Absent from events older than 2026-12.
     """
 
 
@@ -3272,7 +3408,7 @@ class WalletCardTopupFailed(BaseModel):
 
 class WalletEntryKind(StrEnum):
     """
-    Ledger line kind. `cancel_fee`: a shipper owes the fee for cancelling after the driver set off; `cancel_fee_share`: the carrier's share of it. `card_topup`: the wallet was filled from a bank card, by hand or by its automatic top-up. `card_debt`: a card did not give all of a finished haul's price; the shipper owes the rest. `card_refund`: a card payment gave money back, to the shipper's wallet (positive), or took back from a carrier what they had already withdrawn (negative). `refund_payout`: a wallet credit was sent on to the shipper's card (negative), or came back when that payout failed (positive).
+    Ledger line kind. `cancel_fee`: a shipper owes the fee for cancelling after the driver set off; `cancel_fee_share`: the carrier's share of it. `card_topup`: the wallet was filled from a bank card, by hand or by its automatic top-up. `card_debt`: a card did not give all of a finished haul's price; the shipper owes the rest. `card_refund`: a card payment gave money back, to the shipper's wallet (positive), or took back from a carrier what they had already withdrawn (negative). `refund_payout`: a wallet credit was sent on to the shipper's card (negative), or came back when that payout failed (positive). `goal`: a driver met a bonus goal's terms; the reward lands in the wallet.
     """
 
     COMMISSION = "commission"
@@ -3292,6 +3428,7 @@ class WalletEntryKind(StrEnum):
     BONUS_DISCOUNT = "bonus_discount"
     CANCEL_FEE = "cancel_fee"
     CANCEL_FEE_SHARE = "cancel_fee_share"
+    GOAL = "goal"
 
 
 class WalletEntryPosted(BaseModel):
@@ -3542,6 +3679,10 @@ class BookingCancelled(BaseModel):
     The load's short code, for example `GW-7F3K2M`; wallets and receipts show it.
     """
     payment_method: PaymentMethod | None = None
+    driver_late: bool | None = None
+    """
+    The shipper cancelled after the driver's `late_after` had passed with the truck not yet at the pickup: no fee, and it counts against the driver (`penalized`). Absent from events older than 2026-12.
+    """
 
 
 class BookingCancelledData(BaseModel):
@@ -3651,6 +3792,14 @@ class BookingCompleted(BaseModel):
     client_pays: Annotated[int | None, Field(ge=0)] = None
     """
     What the shipper pays for the haul, the total less their bonus, whole so'm (a bare integer; `currency` is UZS today). On a card haul this is what the card is charged.
+    """
+    vehicle_plate: str | None = None
+    """
+    The booked truck's plate as written on the booking. Absent from events older than 2026-12.
+    """
+    distance_km: float | None = None
+    """
+    The load's route length in kilometres; null when it was never measured. Absent from events older than 2026-12.
     """
 
 
@@ -4756,6 +4905,10 @@ class LoadPosted(BaseModel):
     """
     The pickup is scheduled more than goway-loads' instant horizon ahead: drivers book it from the plan list, and dispatch makes no instant offers for it.
     """
+    prepayment: Annotated[int | None, Field(ge=1)] = None
+    """
+    Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12.
+    """
 
 
 class LoadUpdated(BaseModel):
@@ -4886,6 +5039,10 @@ class LoadUpdated(BaseModel):
     plan: bool
     """
     The pickup is scheduled more than goway-loads' instant horizon ahead: drivers book it from the plan list, and dispatch makes no instant offers for it.
+    """
+    prepayment: Annotated[int | None, Field(ge=1)] = None
+    """
+    Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12.
     """
 
 
@@ -5096,6 +5253,10 @@ class OfferProposed(BaseModel):
     What the driver keeps of `total_amount` («sizga qoladi»): less the platform's share of the transport at the rate in force when the load was posted or last changed; null when billing could not say.
     """
     is_urgent: bool
+    prepayment: Annotated[int | None, Field(ge=1)] = None
+    """
+    Cash the sender hands the driver at loading, in minor units of `currency`; null when there is none. Absent from older servers.
+    """
 
 
 class OfferProposedFrame(BaseModel):
@@ -5554,6 +5715,7 @@ class ServerFrame(
         | ChatReadFrame
         | ChatTypingFrame
         | SupportMessageFrame
+        | GoalCompletedFrame
     ]
 ):
     root: Annotated[
@@ -5587,7 +5749,8 @@ class ServerFrame(
         | ChatMessageFrame
         | ChatReadFrame
         | ChatTypingFrame
-        | SupportMessageFrame,
+        | SupportMessageFrame
+        | GoalCompletedFrame,
         Field(discriminator="type", title="ServerFrame"),
     ]
     """

@@ -135,6 +135,20 @@
       "type": "integer",
       "minimum": 0,
       "description": "What the shipper pays for the haul, the total less their bonus, whole so'm (a bare integer; `currency` is UZS today). On a card haul this is what the card is charged."
+    },
+    "vehicle_plate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The booked truck's plate as written on the booking. Absent from events older than 2026-12."
+    },
+    "distance_km": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "The load's route length in kilometres; null when it was never measured. Absent from events older than 2026-12."
     }
   },
   "required": [

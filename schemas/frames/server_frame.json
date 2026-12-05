@@ -96,6 +96,9 @@
     },
     {
       "$ref": "./server/support_message.json"
+    },
+    {
+      "$ref": "./server/goal_completed.json"
     }
   ]
 }

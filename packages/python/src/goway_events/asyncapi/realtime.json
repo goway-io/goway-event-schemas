@@ -104,6 +104,9 @@
     "verificationChanged": {
      "$ref": "#/components/messages/verificationChanged"
     },
+    "goalCompleted": {
+     "$ref": "#/components/messages/goalCompleted"
+    },
     "offersBlocked": {
      "$ref": "#/components/messages/offersBlocked"
     },
@@ -248,6 +251,9 @@
     },
     {
      "$ref": "#/channels/socket/messages/verificationChanged"
+    },
+    {
+     "$ref": "#/channels/socket/messages/goalCompleted"
     },
     {
      "$ref": "#/channels/socket/messages/offersBlocked"
@@ -1211,6 +1217,14 @@
         },
         "is_urgent": {
          "type": "boolean"
+        },
+        "prepayment": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 1,
+         "description": "Cash the sender hands the driver at loading, in minor units of `currency`; null when there is none. Absent from older servers."
         }
        },
        "required": [
@@ -2100,6 +2114,87 @@
         "status": "approved"
        },
        "ts": "2026-10-15T08:05:00.123Z"
+      }
+     }
+    ]
+   },
+   "goalCompleted": {
+    "name": "goal_completed",
+    "title": "Bonus goal met",
+    "payload": {
+     "title": "GoalCompletedFrame",
+     "description": "Frame `goal_completed` goway-realtime sends to an app.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "goal_completed"
+      },
+      "data": {
+       "title": "GoalCompletedData",
+       "description": "A bonus goal this carrier activated was met and the reward is in the bonus balance; the app re-reads `GET /billing/v1/goals` for the rest.",
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "goal_id": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "enrollment_id": {
+         "type": "string",
+         "format": "uuid",
+         "description": "The earned bonus's id in `GET /billing/v1/goals/earned`."
+        },
+        "amount": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "The reward, whole so'm (a bare integer; `currency` is UZS today)."
+        },
+        "currency": {
+         "type": "string",
+         "minLength": 3,
+         "maxLength": 3
+        },
+        "completed_at": {
+         "type": "string",
+         "format": "date-time",
+         "description": "When the goal was met, RFC 3339."
+        }
+       },
+       "required": [
+        "goal_id",
+        "enrollment_id",
+        "amount",
+        "currency",
+        "completed_at"
+       ]
+      },
+      "ts": {
+       "type": "string",
+       "format": "date-time",
+       "description": "When the server sent the frame, RFC 3339 UTC."
+      }
+     },
+     "required": [
+      "type",
+      "data",
+      "ts"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Bonus goal met",
+      "payload": {
+       "type": "goal_completed",
+       "data": {
+        "goal_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e02",
+        "enrollment_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e03",
+        "amount": 150000,
+        "currency": "UZS",
+        "completed_at": "2026-11-29T14:05:00.000Z"
+       },
+       "ts": "2026-11-29T14:05:01.000Z"
       }
      }
     ]

@@ -175,6 +175,14 @@
         },
         "is_urgent": {
           "type": "boolean"
+        },
+        "prepayment": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Cash the sender hands the driver at loading, in minor units of `currency`; null when there is none. Absent from older servers."
         }
       },
       "required": [

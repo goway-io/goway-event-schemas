@@ -30,6 +30,8 @@ export function describe(frame: ServerFrame): string {
       return `${frame.data.lat},${frame.data.lng} heading ${frame.data.heading ?? "?"}`;
     case "verification_changed":
       return frame.data.status;
+    case "goal_completed":
+      return `${frame.data.goal_id} +${frame.data.amount} ${frame.data.currency}`;
     case "offers_blocked":
       return frame.data.reason;
     case "search_progress":

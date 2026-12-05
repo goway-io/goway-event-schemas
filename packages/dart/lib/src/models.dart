@@ -28,6 +28,7 @@
 //     final connectedFrame = connectedFrameFromJson(jsonString);
 //     final driverLocationFrame = driverLocationFrameFromJson(jsonString);
 //     final errorFrame = errorFrameFromJson(jsonString);
+//     final goalCompletedFrame = goalCompletedFrameFromJson(jsonString);
 //     final kickedFrame = kickedFrameFromJson(jsonString);
 //     final notificationFrame = notificationFrameFromJson(jsonString);
 //     final offerProposedFrame = offerProposedFrameFromJson(jsonString);
@@ -156,6 +157,10 @@ String driverLocationFrameToJson(DriverLocationFrame data) => json.encode(data.t
 ErrorFrame errorFrameFromJson(String str) => ErrorFrame.fromJson(json.decode(str));
 
 String errorFrameToJson(ErrorFrame data) => json.encode(data.toJson());
+
+GoalCompletedFrame goalCompletedFrameFromJson(String str) => GoalCompletedFrame.fromJson(json.decode(str));
+
+String goalCompletedFrameToJson(GoalCompletedFrame data) => json.encode(data.toJson());
 
 KickedFrame kickedFrameFromJson(String str) => KickedFrame.fromJson(json.decode(str));
 
@@ -1973,6 +1978,74 @@ final errorFrameTypeValues = EnumValues({
 });
 
 
+///Frame `goal_completed` goway-realtime sends to an app.
+@JsonSerializable()
+class GoalCompletedFrame {
+    @JsonKey(name: "data")
+    final GoalCompletedData data;
+    
+    ///When the server sent the frame, RFC 3339 UTC.
+    @JsonKey(name: "ts")
+    final DateTime ts;
+    @JsonKey(name: "type")
+    final GoalCompletedFrameType type;
+
+    GoalCompletedFrame({
+        required this.data,
+        required this.ts,
+        required this.type,
+    });
+
+    factory GoalCompletedFrame.fromJson(Map<String, dynamic> json) => _$GoalCompletedFrameFromJson(json);
+
+    Map<String, dynamic> toJson() => _$GoalCompletedFrameToJson(this);
+}
+
+
+///A bonus goal this carrier activated was met and the reward is in the bonus balance; the
+///app re-reads `GET /billing/v1/goals` for the rest.
+@JsonSerializable()
+class GoalCompletedData {
+    
+    ///The reward, whole so'm (a bare integer; `currency` is UZS today).
+    @JsonKey(name: "amount")
+    final int amount;
+    
+    ///When the goal was met, RFC 3339.
+    @JsonKey(name: "completed_at")
+    final DateTime completedAt;
+    @JsonKey(name: "currency")
+    final String currency;
+    
+    ///The earned bonus's id in `GET /billing/v1/goals/earned`.
+    @JsonKey(name: "enrollment_id")
+    final String enrollmentId;
+    @JsonKey(name: "goal_id")
+    final String goalId;
+
+    GoalCompletedData({
+        required this.amount,
+        required this.completedAt,
+        required this.currency,
+        required this.enrollmentId,
+        required this.goalId,
+    });
+
+    factory GoalCompletedData.fromJson(Map<String, dynamic> json) => _$GoalCompletedDataFromJson(json);
+
+    Map<String, dynamic> toJson() => _$GoalCompletedDataToJson(this);
+}
+
+enum GoalCompletedFrameType {
+    @JsonValue("goal_completed")
+    GOAL_COMPLETED
+}
+
+final goalCompletedFrameTypeValues = EnumValues({
+    "goal_completed": GoalCompletedFrameType.GOAL_COMPLETED
+});
+
+
 ///Frame `kicked` goway-realtime sends to an app.
 @JsonSerializable()
 class KickedFrame {
@@ -2198,6 +2271,11 @@ class OfferProposed {
     ///Python's `isoformat()` writes it.
     @JsonKey(name: "pickup_to")
     final DateTime? pickupTo;
+    
+    ///Cash the sender hands the driver at loading, in minor units of `currency`; null when
+    ///there is none. Absent from older servers.
+    @JsonKey(name: "prepayment")
+    final int? prepayment;
     @JsonKey(name: "server_time")
     final DateTime serverTime;
     
@@ -2239,6 +2317,7 @@ class OfferProposed {
         required this.pickupDistanceKm,
         required this.pickupFrom,
         required this.pickupTo,
+        this.prepayment,
         required this.serverTime,
         required this.stopsCount,
         required this.toRegionId,

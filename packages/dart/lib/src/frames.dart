@@ -129,6 +129,7 @@ sealed class ServerFrame {
         'offers_blocked' => OffersBlockedMessage(OffersBlockedFrame.fromJson(json)),
         'offers_unblocked' => OffersUnblockedMessage(OffersUnblockedFrame.fromJson(json)),
         'verification_changed' => VerificationChangedMessage(VerificationChangedFrame.fromJson(json)),
+        'goal_completed' => GoalCompletedMessage(GoalCompletedFrame.fromJson(json)),
         'search_progress' => SearchProgressMessage(SearchProgressFrame.fromJson(json)),
         'search_exhausted' => SearchExhaustedMessage(SearchExhaustedFrame.fromJson(json)),
         'booking_updated' => BookingUpdatedMessage(BookingUpdatedFrame.fromJson(json)),
@@ -253,6 +254,13 @@ final class DriverLocationMessage extends ServerFrame {
 final class VerificationChangedMessage extends ServerFrame {
   const VerificationChangedMessage(this.frame);
   final VerificationChangedFrame frame;
+  @override
+  Map<String, dynamic> toJson() => frame.toJson();
+}
+
+final class GoalCompletedMessage extends ServerFrame {
+  const GoalCompletedMessage(this.frame);
+  final GoalCompletedFrame frame;
   @override
   Map<String, dynamic> toJson() => frame.toJson();
 }

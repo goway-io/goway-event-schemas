@@ -72,6 +72,11 @@
       "type": "integer",
       "minimum": 0,
       "description": "The platform's part of it, whole so'm (a bare integer; `currency` is UZS today): the haul's commission is no longer charged."
+    },
+    "shortfall": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "What the card still owes on the payment after the refund, whole so'm (a bare integer; `currency` is UZS today): 0 once the refund cancelled the debt. Absent from events older than 2026-12."
     }
   },
   "required": [
