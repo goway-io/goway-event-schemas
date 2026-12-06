@@ -2711,7 +2711,7 @@ export interface LoadCancelled {
   fee_booking_id?: string | null;
 }
 /**
- * An open load passed its expiry unbooked; the sweep closed it.
+ * An open load passed its expiry unbooked; the sweep closed it. Each truck of a multi-truck posting expires on its own.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "LoadExpired".
@@ -2726,6 +2726,26 @@ export interface LoadExpired {
    * The shipper organization.
    */
   org_id: string;
+  /**
+   * The user who posted the load, who hears it closed. Absent from events older than 2026-12.
+   */
+  created_by?: string;
+  /**
+   * The load's short code, such as GW-6ZESZJ. Absent from events older than 2026-12.
+   */
+  code?: string;
+  /**
+   * The multi-truck posting the load belongs to; null for a single truck. Absent from events older than 2026-12.
+   */
+  group_id?: string | null;
+  /**
+   * Whether the load was still a plan when it expired. Absent from events older than 2026-12.
+   */
+  plan?: boolean;
+  /**
+   * True on the one expiry that leaves no truck of the posting open: always for a single truck, and for a multi-truck posting on its last open truck only. Absent from events older than 2026-12.
+   */
+  closes_posting?: boolean;
 }
 /**
  * A load was posted that fits these drivers' directions and trucks; each is told by push, within their limits.
@@ -2766,39 +2786,6 @@ export interface LoadMatched {
    */
   drivers: [string, ...string[]];
   matched_at: string;
-}
-/**
- * A plan is close to its pickup and no driver has booked it yet; the shipper is told they may raise the price. Once per load.
- *
- * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
- * via the `definition` "LoadPlanUnclaimed".
- */
-export interface LoadPlanUnclaimed {
-  /**
-   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
-   */
-  event_id: string;
-  load_id: string;
-  /**
-   * The shipper's organization.
-   */
-  org_id: string;
-  /**
-   * The person who posted the load.
-   */
-  created_by: string;
-  from_region_id: string;
-  to_region_id: string;
-  pickup_from: string;
-  /**
-   * Current price, whole so'm; null for a load without an asking price.
-   */
-  amount: number | null;
-  currency: string;
-  /**
-   * Drivers who saw the plan so far.
-   */
-  views: number;
 }
 /**
  * A load is open on the board: just posted (one event per truck of a multi-truck post), or back on the board after its booking was cancelled, which adds `reposted: true`.

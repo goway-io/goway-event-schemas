@@ -247,7 +247,7 @@ channels:
       loadExpired:
         $ref: '#/components/messages/loadExpired'
     x-publisher: goway-loads
-    x-consumers: [goway-billing, goway-realtime]
+    x-consumers: [goway-billing, goway-notify, goway-realtime]
   offerCreated:
     address: offer.created
     description: A carrier asked for a load, or either side countered.
@@ -478,14 +478,6 @@ channels:
     messages:
       bookingPlanDue:
         $ref: '#/components/messages/bookingPlanDue'
-    x-publisher: goway-loads
-    x-consumers: [goway-notify]
-  loadPlanUnclaimed:
-    address: load.plan_unclaimed
-    description: A plan is close to its pickup and no driver booked it yet.
-    messages:
-      loadPlanUnclaimed:
-        $ref: '#/components/messages/loadPlanUnclaimed'
     x-publisher: goway-loads
     x-consumers: [goway-notify]
   bookingWaitingStarted:
@@ -1067,11 +1059,6 @@ operations:
     channel:
       $ref: '#/channels/bookingPlanDue'
     description: "Published by the loads worker once per stage per booking: reminder, departure and overdue."
-  publishLoadPlanUnclaimed:
-    action: send
-    channel:
-      $ref: '#/channels/loadPlanUnclaimed'
-    description: Published by the loads worker once per load.
   publishBookingWaitingStarted:
     action: send
     channel:
@@ -1544,11 +1531,6 @@ components:
       title: Plan due
       payload:
         $ref: '../schemas/events/booking.plan_due.json'
-    loadPlanUnclaimed:
-      name: load.plan_unclaimed
-      title: Plan unclaimed
-      payload:
-        $ref: '../schemas/events/load.plan_unclaimed.json'
     bookingWaitingStarted:
       name: booking.waiting_started
       title: Paid waiting started

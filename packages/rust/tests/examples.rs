@@ -88,7 +88,6 @@ fn through(title: &str, value: &Value) -> Result<Value, serde_json::Error> {
         "BookingIssueOpened" => round_trip::<goway_events::BookingIssueOpened>(value),
         "BookingIssueResolved" => round_trip::<goway_events::BookingIssueResolved>(value),
         "ShipperStatsChanged" => round_trip::<goway_events::ShipperStatsChanged>(value),
-        "LoadPlanUnclaimed" => round_trip::<goway_events::LoadPlanUnclaimed>(value),
         "RatingCreated" => round_trip::<goway_events::RatingCreated>(value),
         "WalletEntryPosted" => round_trip::<goway_events::WalletEntryPosted>(value),
         "WalletEligibilityChanged" => round_trip::<goway_events::WalletEligibilityChanged>(value),

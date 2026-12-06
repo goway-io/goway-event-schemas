@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "LoadExpired",
-  "description": "An open load passed its expiry unbooked; the sweep closed it.",
+  "description": "An open load passed its expiry unbooked; the sweep closed it. Each truck of a multi-truck posting expires on its own.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -18,6 +18,31 @@
       "type": "string",
       "format": "uuid",
       "description": "The shipper organization."
+    },
+    "created_by": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The user who posted the load, who hears it closed. Absent from events older than 2026-12."
+    },
+    "code": {
+      "type": "string",
+      "description": "The load's short code, such as GW-6ZESZJ. Absent from events older than 2026-12."
+    },
+    "group_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid",
+      "description": "The multi-truck posting the load belongs to; null for a single truck. Absent from events older than 2026-12."
+    },
+    "plan": {
+      "type": "boolean",
+      "description": "Whether the load was still a plan when it expired. Absent from events older than 2026-12."
+    },
+    "closes_posting": {
+      "type": "boolean",
+      "description": "True on the one expiry that leaves no truck of the posting open: always for a single truck, and for a multi-truck posting on its last open truck only. Absent from events older than 2026-12."
     }
   },
   "required": [

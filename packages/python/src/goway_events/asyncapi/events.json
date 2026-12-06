@@ -397,7 +397,7 @@
   },
   "loadExpired": {
    "address": "load.expired",
-   "description": "An open load passed its expiry unbooked.\n\nPublished by `goway-loads`; consumed by `goway-billing` and `goway-realtime`.",
+   "description": "An open load passed its expiry unbooked.\n\nPublished by `goway-loads`; consumed by `goway-billing`, `goway-notify` and `goway-realtime`.",
    "messages": {
     "loadExpired": {
      "$ref": "#/components/messages/loadExpired"
@@ -406,6 +406,7 @@
    "x-publisher": "goway-loads",
    "x-consumers": [
     "goway-billing",
+    "goway-notify",
     "goway-realtime"
    ]
   },
@@ -788,19 +789,6 @@
    "messages": {
     "bookingPlanDue": {
      "$ref": "#/components/messages/bookingPlanDue"
-    }
-   },
-   "x-publisher": "goway-loads",
-   "x-consumers": [
-    "goway-notify"
-   ]
-  },
-  "loadPlanUnclaimed": {
-   "address": "load.plan_unclaimed",
-   "description": "A plan is close to its pickup and no driver booked it yet.\n\nPublished by `goway-loads`; consumed by `goway-notify`.",
-   "messages": {
-    "loadPlanUnclaimed": {
-     "$ref": "#/components/messages/loadPlanUnclaimed"
     }
    },
    "x-publisher": "goway-loads",
@@ -1747,14 +1735,6 @@
     "$ref": "#/channels/bookingPlanDue"
    },
    "description": "Published by the loads worker once per stage per booking: reminder, departure and overdue.",
-   "title": "goway-loads publishes"
-  },
-  "publishLoadPlanUnclaimed": {
-   "action": "send",
-   "channel": {
-    "$ref": "#/channels/loadPlanUnclaimed"
-   },
-   "description": "Published by the loads worker once per load.",
    "title": "goway-loads publishes"
   },
   "publishBookingWaitingStarted": {
@@ -4745,7 +4725,7 @@
     "title": "Load expired",
     "payload": {
      "title": "LoadExpired",
-     "description": "An open load passed its expiry unbooked; the sweep closed it.",
+     "description": "An open load passed its expiry unbooked; the sweep closed it. Each truck of a multi-truck posting expires on its own.",
      "type": "object",
      "additionalProperties": false,
      "properties": {
@@ -4762,6 +4742,31 @@
        "type": "string",
        "format": "uuid",
        "description": "The shipper organization."
+      },
+      "created_by": {
+       "type": "string",
+       "format": "uuid",
+       "description": "The user who posted the load, who hears it closed. Absent from events older than 2026-12."
+      },
+      "code": {
+       "type": "string",
+       "description": "The load's short code, such as GW-6ZESZJ. Absent from events older than 2026-12."
+      },
+      "group_id": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "uuid",
+       "description": "The multi-truck posting the load belongs to; null for a single truck. Absent from events older than 2026-12."
+      },
+      "plan": {
+       "type": "boolean",
+       "description": "Whether the load was still a plan when it expired. Absent from events older than 2026-12."
+      },
+      "closes_posting": {
+       "type": "boolean",
+       "description": "True on the one expiry that leaves no truck of the posting open: always for a single truck, and for a multi-truck posting on its last open truck only. Absent from events older than 2026-12."
       }
      },
      "required": [
@@ -4773,6 +4778,19 @@
     "examples": [
      {
       "name": "Basic",
+      "payload": {
+       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+       "load_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e03",
+       "org_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e04",
+       "created_by": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e05",
+       "code": "GW-6ZESZJ",
+       "group_id": null,
+       "plan": true,
+       "closes_posting": true
+      }
+     },
+     {
+      "name": "Before 2026 12",
       "payload": {
        "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
        "load_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e03",
@@ -8183,96 +8201,6 @@
        "pickup_from": "2026-10-16T13:00:00+00:00",
        "pickup_address": "Andijon, Xonabod, Sanoat ko'chasi 14",
        "stage": "reminder"
-      }
-     }
-    ]
-   },
-   "loadPlanUnclaimed": {
-    "name": "load.plan_unclaimed",
-    "title": "Plan unclaimed",
-    "payload": {
-     "title": "LoadPlanUnclaimed",
-     "description": "A plan is close to its pickup and no driver has booked it yet; the shipper is told they may raise the price. Once per load.",
-     "type": "object",
-     "additionalProperties": false,
-     "properties": {
-      "event_id": {
-       "type": "string",
-       "format": "uuid",
-       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
-      },
-      "load_id": {
-       "type": "string",
-       "format": "uuid"
-      },
-      "org_id": {
-       "type": "string",
-       "format": "uuid",
-       "description": "The shipper's organization."
-      },
-      "created_by": {
-       "type": "string",
-       "format": "uuid",
-       "description": "The person who posted the load."
-      },
-      "from_region_id": {
-       "type": "string",
-       "format": "uuid"
-      },
-      "to_region_id": {
-       "type": "string",
-       "format": "uuid"
-      },
-      "pickup_from": {
-       "type": "string",
-       "format": "date-time"
-      },
-      "amount": {
-       "type": [
-        "integer",
-        "null"
-       ],
-       "minimum": 0,
-       "description": "Current price, whole so'm; null for a load without an asking price."
-      },
-      "currency": {
-       "type": "string",
-       "minLength": 3,
-       "maxLength": 3
-      },
-      "views": {
-       "type": "integer",
-       "minimum": 0,
-       "description": "Drivers who saw the plan so far."
-      }
-     },
-     "required": [
-      "event_id",
-      "load_id",
-      "org_id",
-      "created_by",
-      "from_region_id",
-      "to_region_id",
-      "pickup_from",
-      "amount",
-      "currency",
-      "views"
-     ]
-    },
-    "examples": [
-     {
-      "name": "Basic",
-      "payload": {
-       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
-       "load_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e03",
-       "org_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e04",
-       "created_by": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e0a",
-       "from_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e07",
-       "to_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
-       "pickup_from": "2026-10-16T13:00:00+00:00",
-       "amount": 720000,
-       "currency": "UZS",
-       "views": 9
       }
      }
     ]

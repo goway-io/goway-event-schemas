@@ -3481,14 +3481,29 @@ impl ::std::convert::TryFrom<::std::string::String> for LoadChangedField {
         value.parse()
     }
 }
-#[doc = "An open load passed its expiry unbooked; the sweep closed it."]
+#[doc = "An open load passed its expiry unbooked; the sweep closed it. Each truck of a multi-truck posting expires on its own."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct LoadExpired {
+    #[doc = "True on the one expiry that leaves no truck of the posting open: always for a single truck, and for a multi-truck posting on its last open truck only. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub closes_posting: ::std::option::Option<bool>,
+    #[doc = "The load's short code, such as GW-6ZESZJ. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub code: ::std::option::Option<::std::string::String>,
+    #[doc = "The user who posted the load, who hears it closed. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub created_by: ::std::option::Option<::uuid::Uuid>,
     #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
     pub event_id: ::uuid::Uuid,
+    #[doc = "The multi-truck posting the load belongs to; null for a single truck. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub group_id: ::std::option::Option<::uuid::Uuid>,
     pub load_id: ::uuid::Uuid,
     #[doc = "The shipper organization."]
     pub org_id: ::uuid::Uuid,
+    #[doc = "Whether the load was still a plan when it expired. Absent from events older than 2026-12."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub plan: ::std::option::Option<bool>,
 }
 #[doc = "A load was posted that fits these drivers' directions and trucks; each is told by push, within their limits."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -3553,75 +3568,6 @@ impl ::std::convert::TryFrom<::std::string::String> for LoadMatchedCurrency {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for LoadMatchedCurrency {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-    where
-        D: ::serde::Deserializer<'de>,
-    {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-    }
-}
-#[doc = "A plan is close to its pickup and no driver has booked it yet; the shipper is told they may raise the price. Once per load."]
-#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
-pub struct LoadPlanUnclaimed {
-    #[doc = "Current price, whole so'm; null for a load without an asking price."]
-    #[serde(deserialize_with = "::std::option::Option::deserialize")]
-    pub amount: ::std::option::Option<u64>,
-    #[doc = "The person who posted the load."]
-    pub created_by: ::uuid::Uuid,
-    pub currency: LoadPlanUnclaimedCurrency,
-    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
-    pub event_id: ::uuid::Uuid,
-    pub from_region_id: ::uuid::Uuid,
-    pub load_id: ::uuid::Uuid,
-    #[doc = "The shipper's organization."]
-    pub org_id: ::uuid::Uuid,
-    pub pickup_from: ::chrono::DateTime<::chrono::offset::Utc>,
-    pub to_region_id: ::uuid::Uuid,
-    #[doc = "Drivers who saw the plan so far."]
-    pub views: u64,
-}
-#[doc = "`LoadPlanUnclaimedCurrency`"]
-#[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-#[serde(transparent)]
-pub struct LoadPlanUnclaimedCurrency(::std::string::String);
-impl ::std::ops::Deref for LoadPlanUnclaimedCurrency {
-    type Target = ::std::string::String;
-    fn deref(&self) -> &::std::string::String {
-        &self.0
-    }
-}
-impl ::std::convert::From<LoadPlanUnclaimedCurrency> for ::std::string::String {
-    fn from(value: LoadPlanUnclaimedCurrency) -> Self {
-        value.0
-    }
-}
-impl ::std::str::FromStr for LoadPlanUnclaimedCurrency {
-    type Err = self::error::ConversionError;
-    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if value.chars().count() > 3usize {
-            return Err("longer than 3 characters".into());
-        }
-        if value.chars().count() < 3usize {
-            return Err("shorter than 3 characters".into());
-        }
-        Ok(Self(value.to_string()))
-    }
-}
-impl ::std::convert::TryFrom<&str> for LoadPlanUnclaimedCurrency {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl ::std::convert::TryFrom<::std::string::String> for LoadPlanUnclaimedCurrency {
-    type Error = self::error::ConversionError;
-    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
-impl<'de> ::serde::Deserialize<'de> for LoadPlanUnclaimedCurrency {
     fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
     where
         D: ::serde::Deserializer<'de>,

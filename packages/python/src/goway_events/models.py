@@ -1247,7 +1247,7 @@ class LoadChangedField(StrEnum):
 
 class LoadExpired(BaseModel):
     """
-    An open load passed its expiry unbooked; the sweep closed it.
+    An open load passed its expiry unbooked; the sweep closed it. Each truck of a multi-truck posting expires on its own.
     """
 
     model_config = ConfigDict(
@@ -1261,6 +1261,26 @@ class LoadExpired(BaseModel):
     org_id: UUID
     """
     The shipper organization.
+    """
+    created_by: UUID | None = None
+    """
+    The user who posted the load, who hears it closed. Absent from events older than 2026-12.
+    """
+    code: str | None = None
+    """
+    The load's short code, such as GW-6ZESZJ. Absent from events older than 2026-12.
+    """
+    group_id: UUID | None = None
+    """
+    The multi-truck posting the load belongs to; null for a single truck. Absent from events older than 2026-12.
+    """
+    plan: bool | None = None
+    """
+    Whether the load was still a plan when it expired. Absent from events older than 2026-12.
+    """
+    closes_posting: bool | None = None
+    """
+    True on the one expiry that leaves no truck of the posting open: always for a single truck, and for a multi-truck posting on its last open truck only. Absent from events older than 2026-12.
     """
 
 
@@ -1301,41 +1321,6 @@ class LoadMatched(BaseModel):
     Drivers to tell; a big audience comes in several events.
     """
     matched_at: AwareDatetime
-
-
-class LoadPlanUnclaimed(BaseModel):
-    """
-    A plan is close to its pickup and no driver has booked it yet; the shipper is told they may raise the price. Once per load.
-    """
-
-    model_config = ConfigDict(
-        extra="ignore",
-    )
-    event_id: UUID
-    """
-    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
-    """
-    load_id: UUID
-    org_id: UUID
-    """
-    The shipper's organization.
-    """
-    created_by: UUID
-    """
-    The person who posted the load.
-    """
-    from_region_id: UUID
-    to_region_id: UUID
-    pickup_from: AwareDatetime
-    amount: Annotated[int | None, Field(ge=0)]
-    """
-    Current price, whole so'm; null for a load without an asking price.
-    """
-    currency: Annotated[str, Field(max_length=3, min_length=3)]
-    views: Annotated[int, Field(ge=0)]
-    """
-    Drivers who saw the plan so far.
-    """
 
 
 class LoadingMethod(StrEnum):

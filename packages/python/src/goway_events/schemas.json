@@ -49,7 +49,6 @@
     "load.cancelled": "LoadCancelled",
     "load.expired": "LoadExpired",
     "load.matched": "LoadMatched",
-    "load.plan_unclaimed": "LoadPlanUnclaimed",
     "load.posted": "LoadPosted",
     "load.updated": "LoadUpdated",
     "location.latest": "LocationLatest",
@@ -4471,7 +4470,7 @@
     },
     "LoadExpired": {
       "title": "LoadExpired",
-      "description": "An open load passed its expiry unbooked; the sweep closed it.",
+      "description": "An open load passed its expiry unbooked; the sweep closed it. Each truck of a multi-truck posting expires on its own.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -4488,6 +4487,31 @@
           "type": "string",
           "format": "uuid",
           "description": "The shipper organization."
+        },
+        "created_by": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The user who posted the load, who hears it closed. Absent from events older than 2026-12."
+        },
+        "code": {
+          "type": "string",
+          "description": "The load's short code, such as GW-6ZESZJ. Absent from events older than 2026-12."
+        },
+        "group_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The multi-truck posting the load belongs to; null for a single truck. Absent from events older than 2026-12."
+        },
+        "plan": {
+          "type": "boolean",
+          "description": "Whether the load was still a plan when it expired. Absent from events older than 2026-12."
+        },
+        "closes_posting": {
+          "type": "boolean",
+          "description": "True on the one expiry that leaves no truck of the posting open: always for a single truck, and for a multi-truck posting on its last open truck only. Absent from events older than 2026-12."
         }
       },
       "required": [
@@ -4575,75 +4599,6 @@
         "pickup_from",
         "drivers",
         "matched_at"
-      ]
-    },
-    "LoadPlanUnclaimed": {
-      "title": "LoadPlanUnclaimed",
-      "description": "A plan is close to its pickup and no driver has booked it yet; the shipper is told they may raise the price. Once per load.",
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "format": "uuid",
-          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
-        },
-        "load_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "org_id": {
-          "type": "string",
-          "format": "uuid",
-          "description": "The shipper's organization."
-        },
-        "created_by": {
-          "type": "string",
-          "format": "uuid",
-          "description": "The person who posted the load."
-        },
-        "from_region_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "to_region_id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "pickup_from": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "amount": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0,
-          "description": "Current price, whole so'm; null for a load without an asking price."
-        },
-        "currency": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 3
-        },
-        "views": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Drivers who saw the plan so far."
-        }
-      },
-      "required": [
-        "event_id",
-        "load_id",
-        "org_id",
-        "created_by",
-        "from_region_id",
-        "to_region_id",
-        "pickup_from",
-        "amount",
-        "currency",
-        "views"
       ]
     },
     "LoadPosted": {
