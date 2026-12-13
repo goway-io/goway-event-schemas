@@ -1354,12 +1354,18 @@ impl ::std::convert::TryFrom<::std::string::String> for BookingStatus {
 pub struct BookingStatusChanged {
     pub booking_id: ::uuid::Uuid,
     pub carrier_org_id: ::uuid::Uuid,
+    #[doc = "The haul's driver. Carried on every step so a consumer that hears the step before `booking.created` (two publisher processes do not keep the order) still knows who drives."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub driver_user_id: ::std::option::Option<::uuid::Uuid>,
     #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
     pub event_id: ::uuid::Uuid,
     pub load_id: ::uuid::Uuid,
     #[doc = "When the step happened: the driver's tap, which an app offline for a while sends late. Steps arrive in order; this is the time to show."]
     pub occurred_at: ::chrono::DateTime<::chrono::offset::Utc>,
     pub shipper_org_id: ::uuid::Uuid,
+    #[doc = "The person who posted the load, for the same reason."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub shipper_user_id: ::std::option::Option<::uuid::Uuid>,
     pub status: BookingStatus,
 }
 #[doc = "The haul moved to another step. The internal event's ids for organizations, recipients and the event itself never reach an app."]

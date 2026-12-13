@@ -272,6 +272,14 @@ class BookingStatusChanged(BaseModel):
     status: BookingStatus
     shipper_org_id: UUID
     carrier_org_id: UUID
+    driver_user_id: UUID | None = None
+    """
+    The haul's driver. Carried on every step so a consumer that hears the step before `booking.created` (two publisher processes do not keep the order) still knows who drives.
+    """
+    shipper_user_id: UUID | None = None
+    """
+    The person who posted the load, for the same reason.
+    """
     occurred_at: AwareDatetime
     """
     When the step happened: the driver's tap, which an app offline for a while sends late. Steps arrive in order; this is the time to show.

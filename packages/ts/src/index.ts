@@ -1420,6 +1420,14 @@ export interface BookingStatusChanged {
   shipper_org_id: string;
   carrier_org_id: string;
   /**
+   * The haul's driver. Carried on every step so a consumer that hears the step before `booking.created` (two publisher processes do not keep the order) still knows who drives.
+   */
+  driver_user_id?: string;
+  /**
+   * The person who posted the load, for the same reason.
+   */
+  shipper_user_id?: string;
+  /**
    * When the step happened: the driver's tap, which an app offline for a while sends late. Steps arrive in order; this is the time to show.
    */
   occurred_at: string;
