@@ -11,7 +11,7 @@
     },
     "data": {
       "title": "DriverLocation",
-      "description": "The booked driver's live position, relayed to the booking's viewers as it arrives; dropped when a socket is slow.",
+      "description": "The booked driver's newest position, relayed to the booking's viewers as it arrives and once more right after `subscribe_booking`. An older fix than the last one relayed is never sent. Dropped when a socket is slow.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -34,14 +34,87 @@
             "number",
             "null"
           ],
-          "description": "Degrees from north; null when the driver's device did not send it."
+          "description": "Degrees from north of the raw fix; null when the driver's device did not send it."
         },
         "speed": {
           "type": [
             "number",
             "null"
           ],
-          "description": "Null when the driver's device did not send it."
+          "description": "Metres per second of the raw fix; null when the driver's device did not send it."
+        },
+        "accuracy_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Horizontal accuracy of the raw fix in metres; null when unknown."
+        },
+        "recorded_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the fix was taken, by the server's clock (a wrong phone clock is corrected), RFC 3339 UTC. Its age is `ts` minus this, plus the time since the frame arrived: never compare it with the phone's own clock."
+        },
+        "snapped": {
+          "anyOf": [
+            {
+              "title": "SnappedPosition",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "lng": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "heading": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 360,
+                  "description": "Degrees from north along the route, smoothed; null when the driver app has none."
+                },
+                "route_version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The `driver_route` version this position lies on."
+                },
+                "progress_m": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Metres along that route version from its start."
+                }
+              },
+              "required": [
+                "lat",
+                "lng",
+                "heading",
+                "route_version",
+                "progress_m"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The driver app's position on the route, the one both apps draw; null while the truck is off the route or when the fix came from `sync`. Use it only while `route_version` is the route on screen."
+        },
+        "source": {
+          "title": "LocationSource",
+          "type": "string",
+          "enum": [
+            "live",
+            "sync"
+          ],
+          "description": "`live`: from the driver's socket. `sync`: from the driver app's background upload, while its socket is down; it arrives at most once a minute."
         }
       },
       "required": [
@@ -49,7 +122,11 @@
         "lat",
         "lng",
         "heading",
-        "speed"
+        "speed",
+        "accuracy_m",
+        "recorded_at",
+        "snapped",
+        "source"
       ]
     },
     "ts": {

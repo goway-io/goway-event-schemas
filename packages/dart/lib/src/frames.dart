@@ -126,6 +126,7 @@ sealed class ServerFrame {
         'booking_completed' => BookingCompletedMessage(BookingCompletedFrame.fromJson(json)),
         'booking_cancelled' => BookingCancelledMessage(BookingCancelledFrame.fromJson(json)),
         'driver_location' => DriverLocationMessage(DriverLocationFrame.fromJson(json)),
+        'driver_route' => DriverRouteMessage(DriverRouteFrame.fromJson(json)),
         'offers_blocked' => OffersBlockedMessage(OffersBlockedFrame.fromJson(json)),
         'offers_unblocked' => OffersUnblockedMessage(OffersUnblockedFrame.fromJson(json)),
         'verification_changed' => VerificationChangedMessage(VerificationChangedFrame.fromJson(json)),
@@ -247,6 +248,13 @@ final class BookingCancelledMessage extends ServerFrame {
 final class DriverLocationMessage extends ServerFrame {
   const DriverLocationMessage(this.frame);
   final DriverLocationFrame frame;
+  @override
+  Map<String, dynamic> toJson() => frame.toJson();
+}
+
+final class DriverRouteMessage extends ServerFrame {
+  const DriverRouteMessage(this.frame);
+  final DriverRouteFrame frame;
   @override
   Map<String, dynamic> toJson() => frame.toJson();
 }

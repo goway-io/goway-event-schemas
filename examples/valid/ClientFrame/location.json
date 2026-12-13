@@ -4,6 +4,17 @@
     "lat": 40.103922,
     "lng": 65.373398,
     "heading": 247.5,
-    "speed": 72.4
+    "speed": 72.4,
+    "accuracy_m": 6.5,
+    "recorded_at": "2026-10-14T09:29:59.900Z",
+    "sent_at": "2026-10-14T09:30:00.050Z",
+    "is_mock": false,
+    "snapped": {
+      "lat": 40.103918,
+      "lng": 65.373401,
+      "heading": 181.5,
+      "route_version": 2,
+      "progress_m": 1834.2
+    }
   }
 }

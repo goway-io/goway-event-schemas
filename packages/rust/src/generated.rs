@@ -867,7 +867,15 @@ pub struct BookingEtaData {
     #[doc = "Road kilometres left to the next stop; null before the haul sets off or while routing is unavailable."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub remaining_km: ::std::option::Option<f64>,
+    #[doc = "Expected seconds to `eta_stop` from the truck's last known point, traffic included; null when the truck's position is unknown."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub remaining_s: ::std::option::Option<u64>,
+    #[doc = "The `driver_route` this estimate was measured along; null before the booking has one."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub route_version: ::std::option::Option<::std::num::NonZeroU64>,
     pub status: BookingStatus,
+    #[doc = "Traffic multiplier for the route's `duration_s` values: 1 without traffic data."]
+    pub time_factor: f64,
 }
 #[doc = "Frame `booking_eta` goway-realtime sends to an app."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -908,8 +916,16 @@ pub struct BookingEtaUpdated {
     #[doc = "Road kilometres left to the next stop; null before the haul sets off or while routing is unavailable."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub remaining_km: ::std::option::Option<f64>,
+    #[doc = "Expected seconds to `eta_stop` from the truck's last known point, traffic included; null when the truck's position is unknown."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub remaining_s: ::std::option::Option<u64>,
+    #[doc = "The `driver_route` this estimate was measured along; null before the booking has one."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub route_version: ::std::option::Option<::std::num::NonZeroU64>,
     pub shipper_org_id: ::uuid::Uuid,
     pub status: BookingStatus,
+    #[doc = "Traffic multiplier for the route's `duration_s` values: 1 without traffic data."]
+    pub time_factor: f64,
     #[doc = "The booked vehicle's truck class code."]
     pub truck_class: ::std::string::String,
 }
@@ -1175,6 +1191,29 @@ pub struct BookingReturnLoads {
     pub heads_home: u64,
     #[doc = "The drop-off region, where the truck will be free."]
     pub region_id: ::uuid::Uuid,
+}
+#[doc = "A booking got a new route: the driver started out or rerouted, or the haul passed a stop. The route is the one both apps draw and the arrival time is measured along."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct BookingRouteChanged {
+    pub booking_id: ::uuid::Uuid,
+    pub carrier_org_id: ::uuid::Uuid,
+    #[doc = "When the route was made, RFC 3339 UTC."]
+    pub created_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    pub distance_m: u64,
+    pub driver_user_id: ::uuid::Uuid,
+    #[doc = "Expected truck seconds for the whole route without traffic. Time left at any point = the remaining steps' `duration_s` times `booking_eta.time_factor`."]
+    pub duration_s: u64,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    #[doc = "One leg per remaining stop, in order: while `en_route` the pickup then the drop-off, while `in_transit` the drop-off."]
+    pub legs: ::std::vec::Vec<RouteLeg>,
+    pub load_id: ::uuid::Uuid,
+    #[doc = "The route from where the truck was to its last remaining stop, encoded polyline with precision 6 (1e-6 degrees), latitude first."]
+    pub polyline: ::std::string::String,
+    pub shipper_org_id: ::uuid::Uuid,
+    pub steps: ::std::vec::Vec<RouteStep>,
+    #[doc = "Grows by one with every new route of the booking; `snapped.route_version` and `booking_eta.route_version` name it."]
+    pub version: ::std::num::NonZeroU64,
 }
 #[doc = "Which side claims."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -2593,16 +2632,25 @@ pub struct DriverHomeInferred {
     pub user_id: ::uuid::Uuid,
     pub window_days: ::std::num::NonZeroU64,
 }
-#[doc = "The booked driver's live position, relayed to the booking's viewers as it arrives; dropped when a socket is slow."]
+#[doc = "The booked driver's newest position, relayed to the booking's viewers as it arrives and once more right after `subscribe_booking`. An older fix than the last one relayed is never sent. Dropped when a socket is slow."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct DriverLocation {
+    #[doc = "Horizontal accuracy of the raw fix in metres; null when unknown."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub accuracy_m: ::std::option::Option<f64>,
     pub booking_id: ::uuid::Uuid,
-    #[doc = "Degrees from north; null when the driver's device did not send it."]
+    #[doc = "Degrees from north of the raw fix; null when the driver's device did not send it."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub heading: ::std::option::Option<f64>,
     pub lat: f64,
     pub lng: f64,
-    #[doc = "Null when the driver's device did not send it."]
+    #[doc = "When the fix was taken, by the server's clock (a wrong phone clock is corrected), RFC 3339 UTC. Its age is `ts` minus this, plus the time since the frame arrived: never compare it with the phone's own clock."]
+    pub recorded_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "The driver app's position on the route, the one both apps draw; null while the truck is off the route or when the fix came from `sync`. Use it only while `route_version` is the route on screen."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub snapped: ::std::option::Option<SnappedPosition>,
+    pub source: LocationSource,
+    #[doc = "Metres per second of the raw fix; null when the driver's device did not send it."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub speed: ::std::option::Option<f64>,
 }
@@ -2669,6 +2717,32 @@ pub struct DriverRegionChanged {
     #[doc = "The region the driver is in now."]
     pub region_id: ::uuid::Uuid,
     pub user_id: ::uuid::Uuid,
+}
+#[doc = "The route the booked driver follows, the same one both apps draw: sent to the driver and to the booking's viewers when the driver starts out, reroutes or passes a stop, and once more right after `subscribe_booking`. It replaces the route on screen."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct DriverRoute {
+    pub booking_id: ::uuid::Uuid,
+    #[doc = "When the route was made, RFC 3339 UTC."]
+    pub created_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    pub distance_m: u64,
+    #[doc = "Expected truck seconds for the whole route without traffic. Time left at any point = the remaining steps' `duration_s` times `booking_eta.time_factor`."]
+    pub duration_s: u64,
+    #[doc = "One leg per remaining stop, in order: while `en_route` the pickup then the drop-off, while `in_transit` the drop-off."]
+    pub legs: ::std::vec::Vec<RouteLeg>,
+    #[doc = "The route from where the truck was to its last remaining stop, encoded polyline with precision 6 (1e-6 degrees), latitude first."]
+    pub polyline: ::std::string::String,
+    pub steps: ::std::vec::Vec<RouteStep>,
+    #[doc = "Grows by one with every new route of the booking; `snapped.route_version` and `booking_eta.route_version` name it."]
+    pub version: ::std::num::NonZeroU64,
+}
+#[doc = "Frame `driver_route` goway-realtime sends to an app."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct DriverRouteFrame {
+    pub data: DriverRoute,
+    #[doc = "When the server sent the frame, RFC 3339 UTC."]
+    pub ts: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[serde(rename = "type")]
+    pub type_: ::std::string::String,
 }
 #[doc = "A driver's completed-haul count or rating changed. Counters only grow, so a late older event is recognisable."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -3892,15 +3966,30 @@ impl ::std::convert::TryFrom<::std::string::String> for LoadingMethod {
         value.parse()
     }
 }
-#[doc = "The driver's position. Relayed to booking viewers and sampled as evidence only while a booking is active."]
+#[doc = "The driver's position. Kept while they are online, to tell them how far an offer's pickup is; relayed to the booking's viewers and sampled as evidence only while a trip is under way. Send it every 2 s while moving and every 10 s while standing; fixes kept while offline go to `POST /geo/v1/geo/locations`, never over the socket."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct Location {
-    #[doc = "Degrees from north, when the device knows it."]
+    #[doc = "Horizontal accuracy of the raw fix in metres, when the device knows it."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub accuracy_m: ::std::option::Option<f64>,
+    #[doc = "Degrees from north of the raw fix, when the device knows it."]
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub heading: ::std::option::Option<f64>,
+    #[doc = "The operating system marked the fix as coming from a mock location provider."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub is_mock: ::std::option::Option<bool>,
     pub lat: f64,
     pub lng: f64,
-    #[doc = "Speed the device reports, when it knows it."]
+    #[doc = "When the device took the fix, by the phone's own clock, RFC 3339. Send it with `sent_at`: the server corrects a wrong phone clock from the two. Without it the fix counts as taken when it arrived."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub recorded_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[doc = "When the app sent this frame, by the same phone clock as `recorded_at`."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub sent_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[doc = "Where the driver app puts the truck on the booking's route after its own filtering: the position both apps draw. Null while the truck is off the route."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub snapped: ::std::option::Option<SnappedPosition>,
+    #[doc = "Metres per second of the raw fix, when the device knows it."]
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub speed: ::std::option::Option<f64>,
 }
@@ -3966,6 +4055,9 @@ impl ::std::convert::TryFrom<::std::string::String> for LocationHealth {
 pub struct LocationLatest {
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub accuracy_m: ::std::option::Option<f64>,
+    #[doc = "Server clock minus the phone's clock in whole seconds, measured from the batch's `sent_at`; null when the app sends none. The fix's time by the server's clock is `recorded_at` plus this."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub clock_skew_s: ::std::option::Option<i64>,
     #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
     pub event_id: ::uuid::Uuid,
     #[doc = "Past this the fix is stale (`location_fresh_minutes` after `recorded_at`); consumers treat the driver as `stale` from then on without another event."]
@@ -3986,17 +4078,69 @@ pub struct LocationLatest {
     pub reported_at: ::chrono::DateTime<::chrono::offset::Utc>,
     pub user_id: ::uuid::Uuid,
 }
-#[doc = "A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul."]
+#[doc = "A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul. goway-geo stores it with the driver's other fixes."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct LocationSampled {
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub accuracy_m: ::std::option::Option<f64>,
     pub booking_id: ::uuid::Uuid,
+    #[doc = "The same moment by the phone's own clock, as the app sent it; null from an app that sends none. The fix's identity in goway-geo, so the same fix uploaded later in a batch is stored once."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub device_recorded_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
     pub driver_user_id: ::uuid::Uuid,
     #[doc = "Unique id of this event, a random UUID stamped by goway-lib-rs when it publishes. Consumers dedupe on it."]
     pub event_id: ::uuid::Uuid,
+    #[doc = "Degrees from north of the raw fix."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub heading: ::std::option::Option<f64>,
+    #[doc = "The phone marked the fix as coming from a mock location provider."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub is_mock: ::std::option::Option<bool>,
     pub lat: f64,
     pub lng: f64,
-    #[doc = "When the position was sampled, RFC 3339 UTC with milliseconds."]
+    #[doc = "When the fix was taken, by the server's clock (a wrong phone clock corrected), RFC 3339 UTC with milliseconds. The time it arrived when the app sent none."]
     pub recorded_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    #[doc = "Metres per second of the raw fix."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub speed: ::std::option::Option<f64>,
+}
+#[doc = "`live`: from the driver's socket. `sync`: from the driver app's background upload, while its socket is down; it arrives at most once a minute."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum LocationSource {
+    #[serde(rename = "live")]
+    Live,
+    #[serde(rename = "sync")]
+    Sync,
+}
+impl ::std::fmt::Display for LocationSource {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Live => f.write_str("live"),
+            Self::Sync => f.write_str("sync"),
+        }
+    }
+}
+impl ::std::str::FromStr for LocationSource {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "live" => Ok(Self::Live),
+            "sync" => Ok(Self::Sync),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for LocationSource {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for LocationSource {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
 }
 #[doc = "A trip price of base_uzs + per_km_uzs × (km up to taper_after_km + taper_ratio × the km past it)."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -6265,6 +6409,24 @@ impl ::std::convert::TryFrom<::std::string::String> for ReviewDecision {
         value.parse()
     }
 }
+#[doc = "`RouteLeg`"]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct RouteLeg {
+    pub distance_m: u64,
+    #[doc = "Expected truck seconds for the leg without traffic: the router's time times `eta_speed_factor`."]
+    pub duration_s: u64,
+    #[doc = "Index in the decoded polyline of the vertex where this leg reaches its stop."]
+    pub end_index: u64,
+    pub stop: EtaStop,
+}
+#[doc = "`RouteStep`"]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct RouteStep {
+    #[doc = "Expected truck seconds for the step without traffic."]
+    pub duration_s: f64,
+    #[doc = "Index in the decoded polyline of the step's last vertex; a step starts where the previous one ended (the first at 0)."]
+    pub end_index: u64,
+}
 #[doc = "To the shipper: no driver took the load within the search window. The search goes on; the app offers to raise the price, move the pickup to a plan or cancel."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct SearchExhausted {
@@ -6447,6 +6609,13 @@ pub enum ServerFrame {
     #[serde(rename = "driver_location")]
     DriverLocation {
         data: DriverLocation,
+        #[doc = "When the server sent the frame, RFC 3339 UTC."]
+        ts: ::chrono::DateTime<::chrono::offset::Utc>,
+    },
+    #[doc = "Frame `driver_route` goway-realtime sends to an app."]
+    #[serde(rename = "driver_route")]
+    DriverRoute {
+        data: DriverRoute,
         #[doc = "When the server sent the frame, RFC 3339 UTC."]
         ts: ::chrono::DateTime<::chrono::offset::Utc>,
     },
@@ -6719,6 +6888,19 @@ pub struct ShipperStatsChanged {
     #[doc = "All ratings ever received; only grows."]
     pub rating_count: u64,
     pub user_id: ::uuid::Uuid,
+}
+#[doc = "`SnappedPosition`"]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct SnappedPosition {
+    #[doc = "Degrees from north along the route, smoothed; null when the driver app has none."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub heading: ::std::option::Option<f64>,
+    pub lat: f64,
+    pub lng: f64,
+    #[doc = "Metres along that route version from its start."]
+    pub progress_m: f64,
+    #[doc = "The `driver_route` version this position lies on."]
+    pub route_version: ::std::num::NonZeroU64,
 }
 #[doc = "A new version always waits for review."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "LocationSampled",
-  "description": "A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul.",
+  "description": "A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul. goway-geo stores it with the driver's other fixes.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -31,7 +31,43 @@
     "recorded_at": {
       "type": "string",
       "format": "date-time",
-      "description": "When the position was sampled, RFC 3339 UTC with milliseconds."
+      "description": "When the fix was taken, by the server's clock (a wrong phone clock corrected), RFC 3339 UTC with milliseconds. The time it arrived when the app sent none."
+    },
+    "device_recorded_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "The same moment by the phone's own clock, as the app sent it; null from an app that sends none. The fix's identity in goway-geo, so the same fix uploaded later in a batch is stored once."
+    },
+    "accuracy_m": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "heading": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Degrees from north of the raw fix."
+    },
+    "speed": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Metres per second of the raw fix."
+    },
+    "is_mock": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "The phone marked the fix as coming from a mock location provider."
     }
   },
   "required": [
@@ -40,6 +76,11 @@
     "driver_user_id",
     "lat",
     "lng",
-    "recorded_at"
+    "recorded_at",
+    "device_recorded_at",
+    "accuracy_m",
+    "heading",
+    "speed",
+    "is_mock"
   ]
 }

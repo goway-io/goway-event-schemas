@@ -11,7 +11,7 @@
     },
     "data": {
       "title": "Location",
-      "description": "The driver's position. Relayed to booking viewers and sampled as evidence only while a booking is active.",
+      "description": "The driver's position. Kept while they are online, to tell them how far an offer's pickup is; relayed to the booking's viewers and sampled as evidence only while a trip is under way. Send it every 2 s while moving and every 10 s while standing; fixes kept while offline go to `POST /geo/v1/geo/locations`, never over the socket.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -30,14 +30,96 @@
             "number",
             "null"
           ],
-          "description": "Degrees from north, when the device knows it."
+          "description": "Degrees from north of the raw fix, when the device knows it."
         },
         "speed": {
           "type": [
             "number",
             "null"
           ],
-          "description": "Speed the device reports, when it knows it."
+          "description": "Metres per second of the raw fix, when the device knows it."
+        },
+        "accuracy_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Horizontal accuracy of the raw fix in metres, when the device knows it."
+        },
+        "recorded_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "When the device took the fix, by the phone's own clock, RFC 3339. Send it with `sent_at`: the server corrects a wrong phone clock from the two. Without it the fix counts as taken when it arrived."
+        },
+        "sent_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "When the app sent this frame, by the same phone clock as `recorded_at`."
+        },
+        "is_mock": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "The operating system marked the fix as coming from a mock location provider."
+        },
+        "snapped": {
+          "anyOf": [
+            {
+              "title": "SnappedPosition",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "lng": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "heading": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 360,
+                  "description": "Degrees from north along the route, smoothed; null when the driver app has none."
+                },
+                "route_version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The `driver_route` version this position lies on."
+                },
+                "progress_m": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Metres along that route version from its start."
+                }
+              },
+              "required": [
+                "lat",
+                "lng",
+                "heading",
+                "route_version",
+                "progress_m"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the driver app puts the truck on the booking's route after its own filtering: the position both apps draw. Null while the truck is off the route."
         }
       },
       "required": [

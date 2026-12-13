@@ -8,5 +8,6 @@
   "accuracy_m": 8.0,
   "health": "ok",
   "fresh_until": "2026-12-03T08:25:00+00:00",
-  "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08"
+  "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
+  "clock_skew_s": 0
 }

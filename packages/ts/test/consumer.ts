@@ -28,6 +28,8 @@ export function describe(frame: ServerFrame): string {
       return frame.data.by;
     case "driver_location":
       return `${frame.data.lat},${frame.data.lng} heading ${frame.data.heading ?? "?"}`;
+    case "driver_route":
+      return `route v${frame.data.version}: ${frame.data.legs.length} legs, ${frame.data.duration_s} s`;
     case "verification_changed":
       return frame.data.status;
     case "goal_completed":

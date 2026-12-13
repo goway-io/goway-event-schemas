@@ -3,5 +3,10 @@
   "booking_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e02",
   "driver_user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
   "lng": 65.373398,
-  "recorded_at": "2026-10-14T09:30:00.123Z"
+  "recorded_at": "2026-10-14T09:30:00.123Z",
+  "device_recorded_at": "2026-10-14T09:30:02.000+05:00",
+  "accuracy_m": 6.5,
+  "heading": 182.0,
+  "speed": 16.4,
+  "is_mock": false
 }

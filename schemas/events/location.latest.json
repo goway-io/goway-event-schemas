@@ -77,6 +77,13 @@
       ],
       "format": "uuid",
       "description": "The driver's sticky GPS region; null until the first one is known."
+    },
+    "clock_skew_s": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Server clock minus the phone's clock in whole seconds, measured from the batch's `sent_at`; null when the app sends none. The fix's time by the server's clock is `recorded_at` plus this."
     }
   },
   "required": [
@@ -89,6 +96,7 @@
     "accuracy_m",
     "health",
     "fresh_until",
-    "region_id"
+    "region_id",
+    "clock_skew_s"
   ]
 }

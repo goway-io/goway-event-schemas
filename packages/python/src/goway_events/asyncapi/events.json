@@ -477,6 +477,19 @@
     "goway-realtime"
    ]
   },
+  "bookingRouteChanged": {
+   "address": "booking.route_changed",
+   "description": "A booking got a new route, the one both apps draw.\n\nPublished by `goway-loads`; consumed by `goway-realtime`.",
+   "messages": {
+    "bookingRouteChanged": {
+     "$ref": "#/components/messages/bookingRouteChanged"
+    }
+   },
+   "x-publisher": "goway-loads",
+   "x-consumers": [
+    "goway-realtime"
+   ]
+  },
   "bookingCompleted": {
    "address": "booking.completed",
    "description": "A delivered haul was closed; billing charges its commission from it.\n\nPublished by `goway-loads`; consumed by `goway-auth`, `goway-billing`, `goway-notify` and `goway-realtime`.",
@@ -707,7 +720,7 @@
   },
   "locationSampled": {
    "address": "location.sampled",
-   "description": "A driver's GPS position during an active booking, kept as evidence.\n\nPublished by `goway-realtime`; consumed by `goway-loads`.",
+   "description": "A driver's GPS position during an active booking, kept as evidence.\n\nPublished by `goway-realtime`; consumed by `goway-geo` and `goway-loads`.",
    "messages": {
     "locationSampled": {
      "$ref": "#/components/messages/locationSampled"
@@ -715,6 +728,7 @@
    },
    "x-publisher": "goway-realtime",
    "x-consumers": [
+    "goway-geo",
     "goway-loads"
    ]
   },
@@ -1543,6 +1557,14 @@
     "$ref": "#/channels/bookingEtaUpdated"
    },
    "description": "Published at booking, at every carrier step, and on fresh GPS while the truck is moving.",
+   "title": "goway-loads publishes"
+  },
+  "publishBookingRouteChanged": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/bookingRouteChanged"
+   },
+   "description": "Published when the driver starts out or reroutes, and when the haul passes a stop.",
    "title": "goway-loads publishes"
   },
   "publishBookingCompleted": {
@@ -5346,6 +5368,27 @@
         }
        ],
        "description": "The last region boundary the truck crossed, for «Angrendan o'tdi · 142 km qoldi»; null until it crosses one."
+      },
+      "remaining_s": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0,
+       "description": "Expected seconds to `eta_stop` from the truck's last known point, traffic included; null when the truck's position is unknown."
+      },
+      "time_factor": {
+       "type": "number",
+       "minimum": 0,
+       "description": "Traffic multiplier for the route's `duration_s` values: 1 without traffic data."
+      },
+      "route_version": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 1,
+       "description": "The `driver_route` this estimate was measured along; null before the booking has one."
       }
      },
      "required": [
@@ -5363,7 +5406,10 @@
       "free_region_id",
       "truck_class",
       "remaining_km",
-      "last_waypoint"
+      "last_waypoint",
+      "remaining_s",
+      "time_factor",
+      "route_version"
      ]
     },
     "examples": [
@@ -5384,7 +5430,10 @@
        "free_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
        "truck_class": "tent_20t",
        "remaining_km": null,
-       "last_waypoint": null
+       "last_waypoint": null,
+       "remaining_s": null,
+       "time_factor": 1.0,
+       "route_version": null
       }
      },
      {
@@ -5404,7 +5453,10 @@
        "free_region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
        "truck_class": "tent_20t",
        "remaining_km": null,
-       "last_waypoint": null
+       "last_waypoint": null,
+       "remaining_s": 1500,
+       "time_factor": 1.0,
+       "route_version": 2
       }
      },
      {
@@ -5427,7 +5479,184 @@
        "last_waypoint": {
         "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e09",
         "passed_at": "2026-10-15T11:12:00+00:00"
+       },
+       "remaining_s": 1500,
+       "time_factor": 1.0,
+       "route_version": 2
+      }
+     }
+    ]
+   },
+   "bookingRouteChanged": {
+    "name": "booking.route_changed",
+    "title": "Booking route changed",
+    "payload": {
+     "title": "BookingRouteChanged",
+     "description": "A booking got a new route: the driver started out or rerouted, or the haul passed a stop. The route is the one both apps draw and the arrival time is measured along.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "event_id": {
+       "type": "string",
+       "format": "uuid",
+       "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+      },
+      "booking_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "load_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "carrier_org_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "driver_user_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "shipper_org_id": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "version": {
+       "type": "integer",
+       "minimum": 1,
+       "description": "Grows by one with every new route of the booking; `snapped.route_version` and `booking_eta.route_version` name it."
+      },
+      "polyline": {
+       "type": "string",
+       "description": "The route from where the truck was to its last remaining stop, encoded polyline with precision 6 (1e-6 degrees), latitude first."
+      },
+      "distance_m": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "duration_s": {
+       "type": "integer",
+       "minimum": 0,
+       "description": "Expected truck seconds for the whole route without traffic. Time left at any point = the remaining steps' `duration_s` times `booking_eta.time_factor`."
+      },
+      "legs": {
+       "type": "array",
+       "items": {
+        "title": "RouteLeg",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "stop": {
+          "title": "EtaStop",
+          "type": "string",
+          "enum": [
+           "pickup",
+           "dropoff"
+          ]
+         },
+         "end_index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Index in the decoded polyline of the vertex where this leg reaches its stop."
+         },
+         "distance_m": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "duration_s": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Expected truck seconds for the leg without traffic: the router's time times `eta_speed_factor`."
+         }
+        },
+        "required": [
+         "stop",
+         "end_index",
+         "distance_m",
+         "duration_s"
+        ]
+       },
+       "description": "One leg per remaining stop, in order: while `en_route` the pickup then the drop-off, while `in_transit` the drop-off."
+      },
+      "steps": {
+       "type": "array",
+       "items": {
+        "title": "RouteStep",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "end_index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Index in the decoded polyline of the step's last vertex; a step starts where the previous one ended (the first at 0)."
+         },
+         "duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Expected truck seconds for the step without traffic."
+         }
+        },
+        "required": [
+         "end_index",
+         "duration_s"
+        ]
        }
+      },
+      "created_at": {
+       "type": "string",
+       "format": "date-time",
+       "description": "When the route was made, RFC 3339 UTC."
+      }
+     },
+     "required": [
+      "event_id",
+      "booking_id",
+      "load_id",
+      "carrier_org_id",
+      "driver_user_id",
+      "shipper_org_id",
+      "version",
+      "polyline",
+      "distance_m",
+      "duration_s",
+      "legs",
+      "steps",
+      "created_at"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Reroute",
+      "payload": {
+       "event_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e01",
+       "booking_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e02",
+       "load_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e03",
+       "carrier_org_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e05",
+       "driver_user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
+       "shipper_org_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e04",
+       "version": 2,
+       "polyline": "ok{xmA{jrccCv|AkHvuBoi@zdBgpA",
+       "distance_m": 640,
+       "duration_s": 118,
+       "legs": [
+        {
+         "stop": "pickup",
+         "end_index": 3,
+         "distance_m": 640,
+         "duration_s": 118
+        }
+       ],
+       "steps": [
+        {
+         "end_index": 1,
+         "duration_s": 31.0
+        },
+        {
+         "end_index": 3,
+         "duration_s": 87.0
+        }
+       ],
+       "created_at": "2026-10-14T09:29:58.412Z"
       }
      }
     ]
@@ -7353,7 +7582,7 @@
     "title": "Location sampled",
     "payload": {
      "title": "LocationSampled",
-     "description": "A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul.",
+     "description": "A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul. goway-geo stores it with the driver's other fixes.",
      "type": "object",
      "additionalProperties": false,
      "properties": {
@@ -7383,7 +7612,43 @@
       "recorded_at": {
        "type": "string",
        "format": "date-time",
-       "description": "When the position was sampled, RFC 3339 UTC with milliseconds."
+       "description": "When the fix was taken, by the server's clock (a wrong phone clock corrected), RFC 3339 UTC with milliseconds. The time it arrived when the app sent none."
+      },
+      "device_recorded_at": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "format": "date-time",
+       "description": "The same moment by the phone's own clock, as the app sent it; null from an app that sends none. The fix's identity in goway-geo, so the same fix uploaded later in a batch is stored once."
+      },
+      "accuracy_m": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "heading": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Degrees from north of the raw fix."
+      },
+      "speed": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Metres per second of the raw fix."
+      },
+      "is_mock": {
+       "type": [
+        "boolean",
+        "null"
+       ],
+       "description": "The phone marked the fix as coming from a mock location provider."
       }
      },
      "required": [
@@ -7392,7 +7657,12 @@
       "driver_user_id",
       "lat",
       "lng",
-      "recorded_at"
+      "recorded_at",
+      "device_recorded_at",
+      "accuracy_m",
+      "heading",
+      "speed",
+      "is_mock"
      ]
     },
     "examples": [
@@ -7404,7 +7674,12 @@
        "driver_user_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e06",
        "lat": 40.103922,
        "lng": 65.373398,
-       "recorded_at": "2026-10-14T09:30:00.123Z"
+       "recorded_at": "2026-10-14T09:30:00.123Z",
+       "device_recorded_at": "2026-10-14T09:30:02.000+05:00",
+       "accuracy_m": 6.5,
+       "heading": 182.0,
+       "speed": 16.4,
+       "is_mock": false
       }
      }
     ]
@@ -11266,6 +11541,13 @@
        ],
        "format": "uuid",
        "description": "The driver's sticky GPS region; null until the first one is known."
+      },
+      "clock_skew_s": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "description": "Server clock minus the phone's clock in whole seconds, measured from the batch's `sent_at`; null when the app sends none. The fix's time by the server's clock is `recorded_at` plus this."
       }
      },
      "required": [
@@ -11278,7 +11560,8 @@
       "accuracy_m",
       "health",
       "fresh_until",
-      "region_id"
+      "region_id",
+      "clock_skew_s"
      ]
     },
     "examples": [
@@ -11294,7 +11577,8 @@
        "accuracy_m": 8.0,
        "health": "ok",
        "fresh_until": "2026-12-03T08:25:00+00:00",
-       "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08"
+       "region_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e08",
+       "clock_skew_s": 0
       }
      }
     ]

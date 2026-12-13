@@ -107,23 +107,83 @@ Map<String, dynamic> _$LocationFrameToJson(LocationFrame instance) =>
 
 const _$LocationFrameTypeEnumMap = {LocationFrameType.LOCATION: 'location'};
 
-Location _$LocationFromJson(Map<String, dynamic> json) =>
-    $checkedCreate('Location', json, ($checkedConvert) {
-      final val = Location(
-        heading: $checkedConvert('heading', (v) => (v as num?)?.toDouble()),
-        lat: $checkedConvert('lat', (v) => (v as num).toDouble()),
-        lng: $checkedConvert('lng', (v) => (v as num).toDouble()),
-        speed: $checkedConvert('speed', (v) => (v as num?)?.toDouble()),
-      );
-      return val;
-    });
+Location _$LocationFromJson(Map<String, dynamic> json) => $checkedCreate(
+  'Location',
+  json,
+  ($checkedConvert) {
+    final val = Location(
+      accuracyM: $checkedConvert('accuracy_m', (v) => (v as num?)?.toDouble()),
+      heading: $checkedConvert('heading', (v) => (v as num?)?.toDouble()),
+      isMock: $checkedConvert('is_mock', (v) => v as bool?),
+      lat: $checkedConvert('lat', (v) => (v as num).toDouble()),
+      lng: $checkedConvert('lng', (v) => (v as num).toDouble()),
+      recordedAt: $checkedConvert(
+        'recorded_at',
+        (v) => v == null ? null : DateTime.parse(v as String),
+      ),
+      sentAt: $checkedConvert(
+        'sent_at',
+        (v) => v == null ? null : DateTime.parse(v as String),
+      ),
+      snapped: $checkedConvert(
+        'snapped',
+        (v) => v == null
+            ? null
+            : SnappedPosition.fromJson(v as Map<String, dynamic>),
+      ),
+      speed: $checkedConvert('speed', (v) => (v as num?)?.toDouble()),
+    );
+    return val;
+  },
+  fieldKeyMap: const {
+    'accuracyM': 'accuracy_m',
+    'isMock': 'is_mock',
+    'recordedAt': 'recorded_at',
+    'sentAt': 'sent_at',
+  },
+);
 
 Map<String, dynamic> _$LocationToJson(Location instance) => <String, dynamic>{
+  'accuracy_m': ?instance.accuracyM,
   'heading': ?instance.heading,
+  'is_mock': ?instance.isMock,
   'lat': instance.lat,
   'lng': instance.lng,
+  'recorded_at': ?instance.recordedAt?.toIso8601String(),
+  'sent_at': ?instance.sentAt?.toIso8601String(),
+  'snapped': ?instance.snapped,
   'speed': ?instance.speed,
 };
+
+SnappedPosition _$SnappedPositionFromJson(
+  Map<String, dynamic> json,
+) => $checkedCreate(
+  'SnappedPosition',
+  json,
+  ($checkedConvert) {
+    final val = SnappedPosition(
+      heading: $checkedConvert('heading', (v) => (v as num?)?.toDouble()),
+      lat: $checkedConvert('lat', (v) => (v as num).toDouble()),
+      lng: $checkedConvert('lng', (v) => (v as num).toDouble()),
+      progressM: $checkedConvert('progress_m', (v) => (v as num).toDouble()),
+      routeVersion: $checkedConvert('route_version', (v) => (v as num).toInt()),
+    );
+    return val;
+  },
+  fieldKeyMap: const {
+    'progressM': 'progress_m',
+    'routeVersion': 'route_version',
+  },
+);
+
+Map<String, dynamic> _$SnappedPositionToJson(SnappedPosition instance) =>
+    <String, dynamic>{
+      'heading': ?instance.heading,
+      'lat': instance.lat,
+      'lng': instance.lng,
+      'progress_m': instance.progressM,
+      'route_version': instance.routeVersion,
+    };
 
 OfferResponseFrame _$OfferResponseFrameFromJson(Map<String, dynamic> json) =>
     $checkedCreate('OfferResponseFrame', json, ($checkedConvert) {
@@ -888,53 +948,63 @@ const _$BookingEtaFrameTypeEnumMap = {
   BookingEtaFrameType.BOOKING_ETA: 'booking_eta',
 };
 
-BookingEtaData _$BookingEtaDataFromJson(Map<String, dynamic> json) =>
-    $checkedCreate(
-      'BookingEtaData',
-      json,
-      ($checkedConvert) {
-        final val = BookingEtaData(
-          bookingId: $checkedConvert('booking_id', (v) => v as String),
-          etaFrom: $checkedConvert(
-            'eta_from',
-            (v) => v == null ? null : DateTime.parse(v as String),
-          ),
-          etaStop: $checkedConvert(
-            'eta_stop',
-            (v) => $enumDecodeNullable(_$EtaStopEnumMap, v),
-          ),
-          etaTo: $checkedConvert(
-            'eta_to',
-            (v) => v == null ? null : DateTime.parse(v as String),
-          ),
-          lastWaypoint: $checkedConvert(
-            'last_waypoint',
-            (v) => v == null
-                ? null
-                : PassedWaypoint.fromJson(v as Map<String, dynamic>),
-          ),
-          loadId: $checkedConvert('load_id', (v) => v as String),
-          remainingKm: $checkedConvert(
-            'remaining_km',
-            (v) => (v as num?)?.toDouble(),
-          ),
-          status: $checkedConvert(
-            'status',
-            (v) => $enumDecode(_$BookingStatusEnumMap, v),
-          ),
-        );
-        return val;
-      },
-      fieldKeyMap: const {
-        'bookingId': 'booking_id',
-        'etaFrom': 'eta_from',
-        'etaStop': 'eta_stop',
-        'etaTo': 'eta_to',
-        'lastWaypoint': 'last_waypoint',
-        'loadId': 'load_id',
-        'remainingKm': 'remaining_km',
-      },
+BookingEtaData _$BookingEtaDataFromJson(
+  Map<String, dynamic> json,
+) => $checkedCreate(
+  'BookingEtaData',
+  json,
+  ($checkedConvert) {
+    final val = BookingEtaData(
+      bookingId: $checkedConvert('booking_id', (v) => v as String),
+      etaFrom: $checkedConvert(
+        'eta_from',
+        (v) => v == null ? null : DateTime.parse(v as String),
+      ),
+      etaStop: $checkedConvert(
+        'eta_stop',
+        (v) => $enumDecodeNullable(_$EtaStopEnumMap, v),
+      ),
+      etaTo: $checkedConvert(
+        'eta_to',
+        (v) => v == null ? null : DateTime.parse(v as String),
+      ),
+      lastWaypoint: $checkedConvert(
+        'last_waypoint',
+        (v) => v == null
+            ? null
+            : PassedWaypoint.fromJson(v as Map<String, dynamic>),
+      ),
+      loadId: $checkedConvert('load_id', (v) => v as String),
+      remainingKm: $checkedConvert(
+        'remaining_km',
+        (v) => (v as num?)?.toDouble(),
+      ),
+      remainingS: $checkedConvert('remaining_s', (v) => (v as num?)?.toInt()),
+      routeVersion: $checkedConvert(
+        'route_version',
+        (v) => (v as num?)?.toInt(),
+      ),
+      status: $checkedConvert(
+        'status',
+        (v) => $enumDecode(_$BookingStatusEnumMap, v),
+      ),
+      timeFactor: $checkedConvert('time_factor', (v) => (v as num).toDouble()),
     );
+    return val;
+  },
+  fieldKeyMap: const {
+    'bookingId': 'booking_id',
+    'etaFrom': 'eta_from',
+    'etaStop': 'eta_stop',
+    'etaTo': 'eta_to',
+    'lastWaypoint': 'last_waypoint',
+    'loadId': 'load_id',
+    'remainingKm': 'remaining_km',
+    'remainingS': 'remaining_s',
+    'routeVersion': 'route_version',
+    'timeFactor': 'time_factor',
+  },
+);
 
 Map<String, dynamic> _$BookingEtaDataToJson(BookingEtaData instance) =>
     <String, dynamic>{
@@ -945,7 +1015,10 @@ Map<String, dynamic> _$BookingEtaDataToJson(BookingEtaData instance) =>
       'last_waypoint': ?instance.lastWaypoint,
       'load_id': instance.loadId,
       'remaining_km': ?instance.remainingKm,
+      'remaining_s': ?instance.remainingS,
+      'route_version': ?instance.routeVersion,
       'status': _$BookingStatusEnumMap[instance.status]!,
+      'time_factor': instance.timeFactor,
     };
 
 const _$EtaStopEnumMap = {EtaStop.DROPOFF: 'dropoff', EtaStop.PICKUP: 'pickup'};
@@ -1417,25 +1490,177 @@ const _$DriverLocationFrameTypeEnumMap = {
 };
 
 DriverLocation _$DriverLocationFromJson(Map<String, dynamic> json) =>
-    $checkedCreate('DriverLocation', json, ($checkedConvert) {
-      final val = DriverLocation(
-        bookingId: $checkedConvert('booking_id', (v) => v as String),
-        heading: $checkedConvert('heading', (v) => (v as num?)?.toDouble()),
-        lat: $checkedConvert('lat', (v) => (v as num).toDouble()),
-        lng: $checkedConvert('lng', (v) => (v as num).toDouble()),
-        speed: $checkedConvert('speed', (v) => (v as num?)?.toDouble()),
-      );
-      return val;
-    }, fieldKeyMap: const {'bookingId': 'booking_id'});
+    $checkedCreate(
+      'DriverLocation',
+      json,
+      ($checkedConvert) {
+        final val = DriverLocation(
+          accuracyM: $checkedConvert(
+            'accuracy_m',
+            (v) => (v as num?)?.toDouble(),
+          ),
+          bookingId: $checkedConvert('booking_id', (v) => v as String),
+          heading: $checkedConvert('heading', (v) => (v as num?)?.toDouble()),
+          lat: $checkedConvert('lat', (v) => (v as num).toDouble()),
+          lng: $checkedConvert('lng', (v) => (v as num).toDouble()),
+          recordedAt: $checkedConvert(
+            'recorded_at',
+            (v) => DateTime.parse(v as String),
+          ),
+          snapped: $checkedConvert(
+            'snapped',
+            (v) => v == null
+                ? null
+                : SnappedPosition.fromJson(v as Map<String, dynamic>),
+          ),
+          source: $checkedConvert(
+            'source',
+            (v) => $enumDecode(_$LocationSourceEnumMap, v),
+          ),
+          speed: $checkedConvert('speed', (v) => (v as num?)?.toDouble()),
+        );
+        return val;
+      },
+      fieldKeyMap: const {
+        'accuracyM': 'accuracy_m',
+        'bookingId': 'booking_id',
+        'recordedAt': 'recorded_at',
+      },
+    );
 
 Map<String, dynamic> _$DriverLocationToJson(DriverLocation instance) =>
     <String, dynamic>{
+      'accuracy_m': ?instance.accuracyM,
       'booking_id': instance.bookingId,
       'heading': ?instance.heading,
       'lat': instance.lat,
       'lng': instance.lng,
+      'recorded_at': instance.recordedAt.toIso8601String(),
+      'snapped': ?instance.snapped,
+      'source': _$LocationSourceEnumMap[instance.source]!,
       'speed': ?instance.speed,
     };
+
+const _$LocationSourceEnumMap = {
+  LocationSource.LIVE: 'live',
+  LocationSource.SYNC: 'sync',
+};
+
+DriverRouteFrame _$DriverRouteFrameFromJson(Map<String, dynamic> json) =>
+    $checkedCreate('DriverRouteFrame', json, ($checkedConvert) {
+      final val = DriverRouteFrame(
+        data: $checkedConvert(
+          'data',
+          (v) => DriverRoute.fromJson(v as Map<String, dynamic>),
+        ),
+        ts: $checkedConvert('ts', (v) => DateTime.parse(v as String)),
+        type: $checkedConvert(
+          'type',
+          (v) => $enumDecode(_$DriverRouteFrameTypeEnumMap, v),
+        ),
+      );
+      return val;
+    });
+
+Map<String, dynamic> _$DriverRouteFrameToJson(DriverRouteFrame instance) =>
+    <String, dynamic>{
+      'data': instance.data,
+      'ts': instance.ts.toIso8601String(),
+      'type': _$DriverRouteFrameTypeEnumMap[instance.type]!,
+    };
+
+const _$DriverRouteFrameTypeEnumMap = {
+  DriverRouteFrameType.DRIVER_ROUTE: 'driver_route',
+};
+
+DriverRoute _$DriverRouteFromJson(Map<String, dynamic> json) => $checkedCreate(
+  'DriverRoute',
+  json,
+  ($checkedConvert) {
+    final val = DriverRoute(
+      bookingId: $checkedConvert('booking_id', (v) => v as String),
+      createdAt: $checkedConvert(
+        'created_at',
+        (v) => DateTime.parse(v as String),
+      ),
+      distanceM: $checkedConvert('distance_m', (v) => (v as num).toInt()),
+      durationS: $checkedConvert('duration_s', (v) => (v as num).toInt()),
+      legs: $checkedConvert(
+        'legs',
+        (v) => (v as List<dynamic>)
+            .map((e) => RouteLeg.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      ),
+      polyline: $checkedConvert('polyline', (v) => v as String),
+      steps: $checkedConvert(
+        'steps',
+        (v) => (v as List<dynamic>)
+            .map((e) => RouteStep.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      ),
+      version: $checkedConvert('version', (v) => (v as num).toInt()),
+    );
+    return val;
+  },
+  fieldKeyMap: const {
+    'bookingId': 'booking_id',
+    'createdAt': 'created_at',
+    'distanceM': 'distance_m',
+    'durationS': 'duration_s',
+  },
+);
+
+Map<String, dynamic> _$DriverRouteToJson(DriverRoute instance) =>
+    <String, dynamic>{
+      'booking_id': instance.bookingId,
+      'created_at': instance.createdAt.toIso8601String(),
+      'distance_m': instance.distanceM,
+      'duration_s': instance.durationS,
+      'legs': instance.legs,
+      'polyline': instance.polyline,
+      'steps': instance.steps,
+      'version': instance.version,
+    };
+
+RouteLeg _$RouteLegFromJson(Map<String, dynamic> json) => $checkedCreate(
+  'RouteLeg',
+  json,
+  ($checkedConvert) {
+    final val = RouteLeg(
+      distanceM: $checkedConvert('distance_m', (v) => (v as num).toInt()),
+      durationS: $checkedConvert('duration_s', (v) => (v as num).toInt()),
+      endIndex: $checkedConvert('end_index', (v) => (v as num).toInt()),
+      stop: $checkedConvert('stop', (v) => $enumDecode(_$EtaStopEnumMap, v)),
+    );
+    return val;
+  },
+  fieldKeyMap: const {
+    'distanceM': 'distance_m',
+    'durationS': 'duration_s',
+    'endIndex': 'end_index',
+  },
+);
+
+Map<String, dynamic> _$RouteLegToJson(RouteLeg instance) => <String, dynamic>{
+  'distance_m': instance.distanceM,
+  'duration_s': instance.durationS,
+  'end_index': instance.endIndex,
+  'stop': _$EtaStopEnumMap[instance.stop]!,
+};
+
+RouteStep _$RouteStepFromJson(Map<String, dynamic> json) =>
+    $checkedCreate('RouteStep', json, ($checkedConvert) {
+      final val = RouteStep(
+        durationS: $checkedConvert('duration_s', (v) => (v as num).toDouble()),
+        endIndex: $checkedConvert('end_index', (v) => (v as num).toInt()),
+      );
+      return val;
+    }, fieldKeyMap: const {'durationS': 'duration_s', 'endIndex': 'end_index'});
+
+Map<String, dynamic> _$RouteStepToJson(RouteStep instance) => <String, dynamic>{
+  'duration_s': instance.durationS,
+  'end_index': instance.endIndex,
+};
 
 ErrorFrame _$ErrorFrameFromJson(Map<String, dynamic> json) =>
     $checkedCreate('ErrorFrame', json, ($checkedConvert) {

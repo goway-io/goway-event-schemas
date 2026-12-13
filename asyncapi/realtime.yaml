@@ -34,8 +34,24 @@ info:
       the line while online moves the driver to the new queue and repeats `online`.
     - After a disconnect the driver keeps presence and queue position for the offline grace window (90 seconds by
       default).
-    - Locations are relayed only during an active booking, and sampled as delivery evidence every 30 seconds by
+    - Locations are relayed only during an active booking, and sampled as delivery evidence every 10 seconds by
       default.
+
+    ## Live tracking
+
+    - The driver app sends `location` every 2 seconds while moving and every 10 seconds while standing, with the
+      fix's `recorded_at` and the frame's `sent_at` by the phone's clock. Fixes kept while offline go to
+      `POST /geo/v1/geo/locations` once the network is back, never over the socket.
+    - The server relays a fix only when it is newer than the last one relayed for that driver, and at most two a
+      second. A fix from the driver app's background upload is relayed too (`source: sync`) when it is the newest.
+    - The route both apps draw is the booking's `driver_route`: the driver app asks for a new one with
+      `PUT /loads/v1/bookings/{id}/route` when it leaves the route, and every viewer gets it at once.
+    - The driver app snaps its fixes to that route and sends the result as `snapped`; the client draws `snapped`
+      while its `route_version` is the route on screen, and the raw position otherwise.
+    - Time left = the route's remaining step seconds times `booking_eta.time_factor`, computed on the phone as the
+      truck moves.
+    - `subscribe_booking` answers `subscribed`, then the current `driver_route`, the last `driver_location` (however
+      old: its `recorded_at` says how old) and the last `booking_eta`.
 defaultContentType: application/json
 servers:
   production:
@@ -103,6 +119,8 @@ channels:
         $ref: '#/components/messages/bookingCancelled'
       driverLocation:
         $ref: '#/components/messages/driverLocation'
+      driverRoute:
+        $ref: '#/components/messages/driverRoute'
       verificationChanged:
         $ref: '#/components/messages/verificationChanged'
       goalCompleted:
@@ -178,6 +196,7 @@ operations:
       - $ref: '#/channels/socket/messages/bookingCompleted'
       - $ref: '#/channels/socket/messages/bookingCancelled'
       - $ref: '#/channels/socket/messages/driverLocation'
+      - $ref: '#/channels/socket/messages/driverRoute'
       - $ref: '#/channels/socket/messages/verificationChanged'
       - $ref: '#/channels/socket/messages/goalCompleted'
       - $ref: '#/channels/socket/messages/offersBlocked'
@@ -304,6 +323,11 @@ components:
       title: Driver position
       payload:
         $ref: '../schemas/frames/server/driver_location.json'
+    driverRoute:
+      name: driver_route
+      title: Driver route
+      payload:
+        $ref: '../schemas/frames/server/driver_route.json'
     verificationChanged:
       name: verification_changed
       title: Verification changed

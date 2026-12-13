@@ -218,6 +218,13 @@ export type RegionSource = "haul" | "plan" | "gps";
  */
 export type HomeSource = "profile" | "auto" | "manual";
 /**
+ * `live`: from the driver's socket. `sync`: from the driver app's background upload, while its socket is down; it arrives at most once a minute.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "LocationSource".
+ */
+export type LocationSource = "live" | "sync";
+/**
  * `first`: the first region the driver was placed in; `depth`: a fix `region_stick_km` inside the new region; `dwell`: fixes there for `region_dwell_minutes`.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
@@ -344,6 +351,7 @@ export type ServerFrame =
   | BookingCompletedFrame
   | BookingCancelledFrame
   | DriverLocationFrame
+  | DriverRouteFrame
   | OffersBlockedFrame
   | OffersUnblockedFrame
   | NotificationFrame
@@ -1051,6 +1059,18 @@ export interface BookingEtaData {
    * The last region boundary the truck crossed, for «Angrendan o'tdi · 142 km qoldi»; null until it crosses one.
    */
   last_waypoint: PassedWaypoint | null;
+  /**
+   * Expected seconds to `eta_stop` from the truck's last known point, traffic included; null when the truck's position is unknown.
+   */
+  remaining_s: number | null;
+  /**
+   * Traffic multiplier for the route's `duration_s` values: 1 without traffic data.
+   */
+  time_factor: number;
+  /**
+   * The `driver_route` this estimate was measured along; null before the booking has one.
+   */
+  route_version: number | null;
 }
 /**
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
@@ -1123,6 +1143,18 @@ export interface BookingEtaUpdated {
    * The last region boundary the truck crossed, for «Angrendan o'tdi · 142 km qoldi»; null until it crosses one.
    */
   last_waypoint: PassedWaypoint | null;
+  /**
+   * Expected seconds to `eta_stop` from the truck's last known point, traffic included; null when the truck's position is unknown.
+   */
+  remaining_s: number | null;
+  /**
+   * Traffic multiplier for the route's `duration_s` values: 1 without traffic data.
+   */
+  time_factor: number;
+  /**
+   * The `driver_route` this estimate was measured along; null before the booking has one.
+   */
+  route_version: number | null;
 }
 /**
  * Someone on the haul reported a problem («Muammo bor»). Until an operator resolves it the haul is under review: its step does not move, the waiting clock is paused and the driver's cancellation does not count against them.
@@ -1301,6 +1333,75 @@ export interface BookingReturnLoads {
    * When the truck is expected to be empty. ISO 8601 with offset, as Python's `isoformat()` writes it.
    */
   free_at: string;
+}
+/**
+ * A booking got a new route: the driver started out or rerouted, or the haul passed a stop. The route is the one both apps draw and the arrival time is measured along.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "BookingRouteChanged".
+ */
+export interface BookingRouteChanged {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  booking_id: string;
+  load_id: string;
+  carrier_org_id: string;
+  driver_user_id: string;
+  shipper_org_id: string;
+  /**
+   * Grows by one with every new route of the booking; `snapped.route_version` and `booking_eta.route_version` name it.
+   */
+  version: number;
+  /**
+   * The route from where the truck was to its last remaining stop, encoded polyline with precision 6 (1e-6 degrees), latitude first.
+   */
+  polyline: string;
+  distance_m: number;
+  /**
+   * Expected truck seconds for the whole route without traffic. Time left at any point = the remaining steps' `duration_s` times `booking_eta.time_factor`.
+   */
+  duration_s: number;
+  /**
+   * One leg per remaining stop, in order: while `en_route` the pickup then the drop-off, while `in_transit` the drop-off.
+   */
+  legs: RouteLeg[];
+  steps: RouteStep[];
+  /**
+   * When the route was made, RFC 3339 UTC.
+   */
+  created_at: string;
+}
+/**
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "RouteLeg".
+ */
+export interface RouteLeg {
+  stop: EtaStop;
+  /**
+   * Index in the decoded polyline of the vertex where this leg reaches its stop.
+   */
+  end_index: number;
+  distance_m: number;
+  /**
+   * Expected truck seconds for the leg without traffic: the router's time times `eta_speed_factor`.
+   */
+  duration_s: number;
+}
+/**
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "RouteStep".
+ */
+export interface RouteStep {
+  /**
+   * Index in the decoded polyline of the step's last vertex; a step starts where the previous one ended (the first at 0).
+   */
+  end_index: number;
+  /**
+   * Expected truck seconds for the step without traffic.
+   */
+  duration_s: number;
 }
 /**
  * The carrier moved the haul one step on: `en_route`, `at_pickup`, `loading`, `in_transit` or `delivered`. Completion and cancellation have their own subjects.
@@ -1870,7 +1971,7 @@ export interface LocationFrame {
   data: Location;
 }
 /**
- * The driver's position. Relayed to booking viewers and sampled as evidence only while a booking is active.
+ * The driver's position. Kept while they are online, to tell them how far an offer's pickup is; relayed to the booking's viewers and sampled as evidence only while a trip is under way. Send it every 2 s while moving and every 10 s while standing; fixes kept while offline go to `POST /geo/v1/geo/locations`, never over the socket.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "Location".
@@ -1879,13 +1980,53 @@ export interface Location {
   lat: number;
   lng: number;
   /**
-   * Degrees from north, when the device knows it.
+   * Degrees from north of the raw fix, when the device knows it.
    */
   heading?: number | null;
   /**
-   * Speed the device reports, when it knows it.
+   * Metres per second of the raw fix, when the device knows it.
    */
   speed?: number | null;
+  /**
+   * Horizontal accuracy of the raw fix in metres, when the device knows it.
+   */
+  accuracy_m?: number | null;
+  /**
+   * When the device took the fix, by the phone's own clock, RFC 3339. Send it with `sent_at`: the server corrects a wrong phone clock from the two. Without it the fix counts as taken when it arrived.
+   */
+  recorded_at?: string | null;
+  /**
+   * When the app sent this frame, by the same phone clock as `recorded_at`.
+   */
+  sent_at?: string | null;
+  /**
+   * The operating system marked the fix as coming from a mock location provider.
+   */
+  is_mock?: boolean | null;
+  /**
+   * Where the driver app puts the truck on the booking's route after its own filtering: the position both apps draw. Null while the truck is off the route.
+   */
+  snapped?: SnappedPosition | null;
+}
+/**
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "SnappedPosition".
+ */
+export interface SnappedPosition {
+  lat: number;
+  lng: number;
+  /**
+   * Degrees from north along the route, smoothed; null when the driver app has none.
+   */
+  heading: number | null;
+  /**
+   * The `driver_route` version this position lies on.
+   */
+  route_version: number;
+  /**
+   * Metres along that route version from its start.
+   */
+  progress_m: number;
 }
 /**
  * Frame `offer_response` an app sends to goway-realtime.
@@ -2288,7 +2429,7 @@ export interface DriverHomeInferred {
   inferred_at: string;
 }
 /**
- * The booked driver's live position, relayed to the booking's viewers as it arrives; dropped when a socket is slow.
+ * The booked driver's newest position, relayed to the booking's viewers as it arrives and once more right after `subscribe_booking`. An older fix than the last one relayed is never sent. Dropped when a socket is slow.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "DriverLocation".
@@ -2298,13 +2439,26 @@ export interface DriverLocation {
   lat: number;
   lng: number;
   /**
-   * Degrees from north; null when the driver's device did not send it.
+   * Degrees from north of the raw fix; null when the driver's device did not send it.
    */
   heading: number | null;
   /**
-   * Null when the driver's device did not send it.
+   * Metres per second of the raw fix; null when the driver's device did not send it.
    */
   speed: number | null;
+  /**
+   * Horizontal accuracy of the raw fix in metres; null when unknown.
+   */
+  accuracy_m: number | null;
+  /**
+   * When the fix was taken, by the server's clock (a wrong phone clock is corrected), RFC 3339 UTC. Its age is `ts` minus this, plus the time since the frame arrived: never compare it with the phone's own clock.
+   */
+  recorded_at: string;
+  /**
+   * The driver app's position on the route, the one both apps draw; null while the truck is off the route or when the fix came from `sync`. Use it only while `route_version` is the route on screen.
+   */
+  snapped: SnappedPosition | null;
+  source: LocationSource;
 }
 /**
  * Frame `driver_location` goway-realtime sends to an app.
@@ -2413,6 +2567,51 @@ export interface DriverRegionChanged {
    * When the phone recorded that fix.
    */
   at: string;
+}
+/**
+ * The route the booked driver follows, the same one both apps draw: sent to the driver and to the booking's viewers when the driver starts out, reroutes or passes a stop, and once more right after `subscribe_booking`. It replaces the route on screen.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "DriverRoute".
+ */
+export interface DriverRoute {
+  booking_id: string;
+  /**
+   * Grows by one with every new route of the booking; `snapped.route_version` and `booking_eta.route_version` name it.
+   */
+  version: number;
+  /**
+   * The route from where the truck was to its last remaining stop, encoded polyline with precision 6 (1e-6 degrees), latitude first.
+   */
+  polyline: string;
+  distance_m: number;
+  /**
+   * Expected truck seconds for the whole route without traffic. Time left at any point = the remaining steps' `duration_s` times `booking_eta.time_factor`.
+   */
+  duration_s: number;
+  /**
+   * One leg per remaining stop, in order: while `en_route` the pickup then the drop-off, while `in_transit` the drop-off.
+   */
+  legs: RouteLeg[];
+  steps: RouteStep[];
+  /**
+   * When the route was made, RFC 3339 UTC.
+   */
+  created_at: string;
+}
+/**
+ * Frame `driver_route` goway-realtime sends to an app.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "DriverRouteFrame".
+ */
+export interface DriverRouteFrame {
+  type: "driver_route";
+  data: DriverRoute;
+  /**
+   * When the server sent the frame, RFC 3339 UTC.
+   */
+  ts: string;
 }
 /**
  * A driver's completed-haul count or rating changed. Counters only grow, so a late older event is recognisable.
@@ -3083,9 +3282,13 @@ export interface LocationLatest {
    * The driver's sticky GPS region; null until the first one is known.
    */
   region_id: string | null;
+  /**
+   * Server clock minus the phone's clock in whole seconds, measured from the batch's `sent_at`; null when the app sends none. The fix's time by the server's clock is `recorded_at` plus this.
+   */
+  clock_skew_s: number | null;
 }
 /**
- * A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul.
+ * A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul. goway-geo stores it with the driver's other fixes.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "LocationSampled".
@@ -3100,9 +3303,26 @@ export interface LocationSampled {
   lat: number;
   lng: number;
   /**
-   * When the position was sampled, RFC 3339 UTC with milliseconds.
+   * When the fix was taken, by the server's clock (a wrong phone clock corrected), RFC 3339 UTC with milliseconds. The time it arrived when the app sent none.
    */
   recorded_at: string;
+  /**
+   * The same moment by the phone's own clock, as the app sent it; null from an app that sends none. The fix's identity in goway-geo, so the same fix uploaded later in a batch is stored once.
+   */
+  device_recorded_at: string | null;
+  accuracy_m: number | null;
+  /**
+   * Degrees from north of the raw fix.
+   */
+  heading: number | null;
+  /**
+   * Metres per second of the raw fix.
+   */
+  speed: number | null;
+  /**
+   * The phone marked the fix as coming from a mock location provider.
+   */
+  is_mock: boolean | null;
 }
 /**
  * A trip price of base_uzs + per_km_uzs × (km up to taper_after_km + taper_ratio × the km past it).

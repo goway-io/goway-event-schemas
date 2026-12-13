@@ -288,6 +288,14 @@ channels:
         $ref: '#/components/messages/bookingEtaUpdated'
     x-publisher: goway-loads
     x-consumers: [goway-realtime]
+  bookingRouteChanged:
+    address: booking.route_changed
+    description: A booking got a new route, the one both apps draw.
+    messages:
+      bookingRouteChanged:
+        $ref: '#/components/messages/bookingRouteChanged'
+    x-publisher: goway-loads
+    x-consumers: [goway-realtime]
   bookingCompleted:
     address: booking.completed
     description: A delivered haul was closed; billing charges its commission from it.
@@ -431,7 +439,7 @@ channels:
       locationSampled:
         $ref: '#/components/messages/locationSampled'
     x-publisher: goway-realtime
-    x-consumers: [goway-loads]
+    x-consumers: [goway-geo, goway-loads]
   dispatchOffered:
     address: dispatch.offered
     description: An instant load was offered to a wave of drivers.
@@ -939,6 +947,11 @@ operations:
     channel:
       $ref: '#/channels/bookingEtaUpdated'
     description: Published at booking, at every carrier step, and on fresh GPS while the truck is moving.
+  publishBookingRouteChanged:
+    action: send
+    channel:
+      $ref: '#/channels/bookingRouteChanged'
+    description: Published when the driver starts out or reroutes, and when the haul passes a stop.
   publishBookingCompleted:
     action: send
     channel:
@@ -1411,6 +1424,11 @@ components:
       title: Arrival window moved
       payload:
         $ref: '../schemas/events/booking.eta_updated.json'
+    bookingRouteChanged:
+      name: booking.route_changed
+      title: Booking route changed
+      payload:
+        $ref: '../schemas/events/booking.route_changed.json'
     bookingCompleted:
       name: booking.completed
       title: Booking completed

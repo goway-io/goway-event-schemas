@@ -103,6 +103,27 @@
             }
           ],
           "description": "The last region boundary the truck crossed, for «Angrendan o'tdi · 142 km qoldi»; null until it crosses one."
+        },
+        "remaining_s": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Expected seconds to `eta_stop` from the truck's last known point, traffic included; null when the truck's position is unknown."
+        },
+        "time_factor": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Traffic multiplier for the route's `duration_s` values: 1 without traffic data."
+        },
+        "route_version": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "The `driver_route` this estimate was measured along; null before the booking has one."
         }
       },
       "required": [
@@ -113,7 +134,10 @@
         "eta_from",
         "eta_to",
         "remaining_km",
-        "last_waypoint"
+        "last_waypoint",
+        "remaining_s",
+        "time_factor",
+        "route_version"
       ]
     },
     "ts": {

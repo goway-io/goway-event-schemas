@@ -27,6 +27,7 @@
 //     final chatTypingFrame = chatTypingFrameFromJson(jsonString);
 //     final connectedFrame = connectedFrameFromJson(jsonString);
 //     final driverLocationFrame = driverLocationFrameFromJson(jsonString);
+//     final driverRouteFrame = driverRouteFrameFromJson(jsonString);
 //     final errorFrame = errorFrameFromJson(jsonString);
 //     final goalCompletedFrame = goalCompletedFrameFromJson(jsonString);
 //     final kickedFrame = kickedFrameFromJson(jsonString);
@@ -153,6 +154,10 @@ String connectedFrameToJson(ConnectedFrame data) => json.encode(data.toJson());
 DriverLocationFrame driverLocationFrameFromJson(String str) => DriverLocationFrame.fromJson(json.decode(str));
 
 String driverLocationFrameToJson(DriverLocationFrame data) => json.encode(data.toJson());
+
+DriverRouteFrame driverRouteFrameFromJson(String str) => DriverRouteFrame.fromJson(json.decode(str));
+
+String driverRouteFrameToJson(DriverRouteFrame data) => json.encode(data.toJson());
 
 ErrorFrame errorFrameFromJson(String str) => ErrorFrame.fromJson(json.decode(str));
 
@@ -350,12 +355,69 @@ class LocationFrame {
 }
 
 
-///The driver's position. Relayed to booking viewers and sampled as evidence only while a
-///booking is active.
+///The driver's position. Kept while they are online, to tell them how far an offer's pickup
+///is; relayed to the booking's viewers and sampled as evidence only while a trip is under
+///way. Send it every 2 s while moving and every 10 s while standing; fixes kept while
+///offline go to `POST /geo/v1/geo/locations`, never over the socket.
 @JsonSerializable()
 class Location {
     
-    ///Degrees from north, when the device knows it.
+    ///Horizontal accuracy of the raw fix in metres, when the device knows it.
+    @JsonKey(name: "accuracy_m")
+    final double? accuracyM;
+    
+    ///Degrees from north of the raw fix, when the device knows it.
+    @JsonKey(name: "heading")
+    final double? heading;
+    
+    ///The operating system marked the fix as coming from a mock location provider.
+    @JsonKey(name: "is_mock")
+    final bool? isMock;
+    @JsonKey(name: "lat")
+    final double lat;
+    @JsonKey(name: "lng")
+    final double lng;
+    
+    ///When the device took the fix, by the phone's own clock, RFC 3339. Send it with `sent_at`:
+    ///the server corrects a wrong phone clock from the two. Without it the fix counts as taken
+    ///when it arrived.
+    @JsonKey(name: "recorded_at")
+    final DateTime? recordedAt;
+    
+    ///When the app sent this frame, by the same phone clock as `recorded_at`.
+    @JsonKey(name: "sent_at")
+    final DateTime? sentAt;
+    
+    ///Where the driver app puts the truck on the booking's route after its own filtering: the
+    ///position both apps draw. Null while the truck is off the route.
+    @JsonKey(name: "snapped")
+    final SnappedPosition? snapped;
+    
+    ///Metres per second of the raw fix, when the device knows it.
+    @JsonKey(name: "speed")
+    final double? speed;
+
+    Location({
+        this.accuracyM,
+        this.heading,
+        this.isMock,
+        required this.lat,
+        required this.lng,
+        this.recordedAt,
+        this.sentAt,
+        this.snapped,
+        this.speed,
+    });
+
+    factory Location.fromJson(Map<String, dynamic> json) => _$LocationFromJson(json);
+
+    Map<String, dynamic> toJson() => _$LocationToJson(this);
+}
+
+@JsonSerializable()
+class SnappedPosition {
+    
+    ///Degrees from north along the route, smoothed; null when the driver app has none.
     @JsonKey(name: "heading")
     final double? heading;
     @JsonKey(name: "lat")
@@ -363,20 +425,25 @@ class Location {
     @JsonKey(name: "lng")
     final double lng;
     
-    ///Speed the device reports, when it knows it.
-    @JsonKey(name: "speed")
-    final double? speed;
+    ///Metres along that route version from its start.
+    @JsonKey(name: "progress_m")
+    final double progressM;
+    
+    ///The `driver_route` version this position lies on.
+    @JsonKey(name: "route_version")
+    final int routeVersion;
 
-    Location({
-        this.heading,
+    SnappedPosition({
+        required this.heading,
         required this.lat,
         required this.lng,
-        this.speed,
+        required this.progressM,
+        required this.routeVersion,
     });
 
-    factory Location.fromJson(Map<String, dynamic> json) => _$LocationFromJson(json);
+    factory SnappedPosition.fromJson(Map<String, dynamic> json) => _$SnappedPositionFromJson(json);
 
-    Map<String, dynamic> toJson() => _$LocationToJson(this);
+    Map<String, dynamic> toJson() => _$SnappedPositionToJson(this);
 }
 
 enum LocationFrameType {
@@ -1282,8 +1349,21 @@ class BookingEtaData {
     ///unavailable.
     @JsonKey(name: "remaining_km")
     final double? remainingKm;
+    
+    ///Expected seconds to `eta_stop` from the truck's last known point, traffic included; null
+    ///when the truck's position is unknown.
+    @JsonKey(name: "remaining_s")
+    final int? remainingS;
+    
+    ///The `driver_route` this estimate was measured along; null before the booking has one.
+    @JsonKey(name: "route_version")
+    final int? routeVersion;
     @JsonKey(name: "status")
     final BookingStatus status;
+    
+    ///Traffic multiplier for the route's `duration_s` values: 1 without traffic data.
+    @JsonKey(name: "time_factor")
+    final double timeFactor;
 
     BookingEtaData({
         required this.bookingId,
@@ -1293,7 +1373,10 @@ class BookingEtaData {
         required this.lastWaypoint,
         required this.loadId,
         required this.remainingKm,
+        required this.remainingS,
+        required this.routeVersion,
         required this.status,
+        required this.timeFactor,
     });
 
     factory BookingEtaData.fromJson(Map<String, dynamic> json) => _$BookingEtaDataFromJson(json);
@@ -1856,14 +1939,19 @@ class DriverLocationFrame {
 }
 
 
-///The booked driver's live position, relayed to the booking's viewers as it arrives;
-///dropped when a socket is slow.
+///The booked driver's newest position, relayed to the booking's viewers as it arrives and
+///once more right after `subscribe_booking`. An older fix than the last one relayed is
+///never sent. Dropped when a socket is slow.
 @JsonSerializable()
 class DriverLocation {
+    
+    ///Horizontal accuracy of the raw fix in metres; null when unknown.
+    @JsonKey(name: "accuracy_m")
+    final double? accuracyM;
     @JsonKey(name: "booking_id")
     final String bookingId;
     
-    ///Degrees from north; null when the driver's device did not send it.
+    ///Degrees from north of the raw fix; null when the driver's device did not send it.
     @JsonKey(name: "heading")
     final double? heading;
     @JsonKey(name: "lat")
@@ -1871,15 +1959,33 @@ class DriverLocation {
     @JsonKey(name: "lng")
     final double lng;
     
-    ///Null when the driver's device did not send it.
+    ///When the fix was taken, by the server's clock (a wrong phone clock is corrected), RFC
+    ///3339 UTC. Its age is `ts` minus this, plus the time since the frame arrived: never
+    ///compare it with the phone's own clock.
+    @JsonKey(name: "recorded_at")
+    final DateTime recordedAt;
+    
+    ///The driver app's position on the route, the one both apps draw; null while the truck is
+    ///off the route or when the fix came from `sync`. Use it only while `route_version` is the
+    ///route on screen.
+    @JsonKey(name: "snapped")
+    final SnappedPosition? snapped;
+    @JsonKey(name: "source")
+    final LocationSource source;
+    
+    ///Metres per second of the raw fix; null when the driver's device did not send it.
     @JsonKey(name: "speed")
     final double? speed;
 
     DriverLocation({
+        required this.accuracyM,
         required this.bookingId,
         required this.heading,
         required this.lat,
         required this.lng,
+        required this.recordedAt,
+        required this.snapped,
+        required this.source,
         required this.speed,
     });
 
@@ -1888,6 +1994,21 @@ class DriverLocation {
     Map<String, dynamic> toJson() => _$DriverLocationToJson(this);
 }
 
+
+///`live`: from the driver's socket. `sync`: from the driver app's background upload, while
+///its socket is down; it arrives at most once a minute.
+enum LocationSource {
+    @JsonValue("live")
+    LIVE,
+    @JsonValue("sync")
+    SYNC
+}
+
+final locationSourceValues = EnumValues({
+    "live": LocationSource.LIVE,
+    "sync": LocationSource.SYNC
+});
+
 enum DriverLocationFrameType {
     @JsonValue("driver_location")
     DRIVER_LOCATION
@@ -1895,6 +2016,142 @@ enum DriverLocationFrameType {
 
 final driverLocationFrameTypeValues = EnumValues({
     "driver_location": DriverLocationFrameType.DRIVER_LOCATION
+});
+
+
+///Frame `driver_route` goway-realtime sends to an app.
+@JsonSerializable()
+class DriverRouteFrame {
+    @JsonKey(name: "data")
+    final DriverRoute data;
+    
+    ///When the server sent the frame, RFC 3339 UTC.
+    @JsonKey(name: "ts")
+    final DateTime ts;
+    @JsonKey(name: "type")
+    final DriverRouteFrameType type;
+
+    DriverRouteFrame({
+        required this.data,
+        required this.ts,
+        required this.type,
+    });
+
+    factory DriverRouteFrame.fromJson(Map<String, dynamic> json) => _$DriverRouteFrameFromJson(json);
+
+    Map<String, dynamic> toJson() => _$DriverRouteFrameToJson(this);
+}
+
+
+///The route the booked driver follows, the same one both apps draw: sent to the driver and
+///to the booking's viewers when the driver starts out, reroutes or passes a stop, and once
+///more right after `subscribe_booking`. It replaces the route on screen.
+@JsonSerializable()
+class DriverRoute {
+    @JsonKey(name: "booking_id")
+    final String bookingId;
+    
+    ///When the route was made, RFC 3339 UTC.
+    @JsonKey(name: "created_at")
+    final DateTime createdAt;
+    @JsonKey(name: "distance_m")
+    final int distanceM;
+    
+    ///Expected truck seconds for the whole route without traffic. Time left at any point = the
+    ///remaining steps' `duration_s` times `booking_eta.time_factor`.
+    @JsonKey(name: "duration_s")
+    final int durationS;
+    
+    ///One leg per remaining stop, in order: while `en_route` the pickup then the drop-off,
+    ///while `in_transit` the drop-off.
+    @JsonKey(name: "legs")
+    final List<RouteLeg> legs;
+    
+    ///The route from where the truck was to its last remaining stop, encoded polyline with
+    ///precision 6 (1e-6 degrees), latitude first.
+    @JsonKey(name: "polyline")
+    final String polyline;
+    @JsonKey(name: "steps")
+    final List<RouteStep> steps;
+    
+    ///Grows by one with every new route of the booking; `snapped.route_version` and
+    ///`booking_eta.route_version` name it.
+    @JsonKey(name: "version")
+    final int version;
+
+    DriverRoute({
+        required this.bookingId,
+        required this.createdAt,
+        required this.distanceM,
+        required this.durationS,
+        required this.legs,
+        required this.polyline,
+        required this.steps,
+        required this.version,
+    });
+
+    factory DriverRoute.fromJson(Map<String, dynamic> json) => _$DriverRouteFromJson(json);
+
+    Map<String, dynamic> toJson() => _$DriverRouteToJson(this);
+}
+
+@JsonSerializable()
+class RouteLeg {
+    @JsonKey(name: "distance_m")
+    final int distanceM;
+    
+    ///Expected truck seconds for the leg without traffic: the router's time times
+    ///`eta_speed_factor`.
+    @JsonKey(name: "duration_s")
+    final int durationS;
+    
+    ///Index in the decoded polyline of the vertex where this leg reaches its stop.
+    @JsonKey(name: "end_index")
+    final int endIndex;
+    @JsonKey(name: "stop")
+    final EtaStop stop;
+
+    RouteLeg({
+        required this.distanceM,
+        required this.durationS,
+        required this.endIndex,
+        required this.stop,
+    });
+
+    factory RouteLeg.fromJson(Map<String, dynamic> json) => _$RouteLegFromJson(json);
+
+    Map<String, dynamic> toJson() => _$RouteLegToJson(this);
+}
+
+@JsonSerializable()
+class RouteStep {
+    
+    ///Expected truck seconds for the step without traffic.
+    @JsonKey(name: "duration_s")
+    final double durationS;
+    
+    ///Index in the decoded polyline of the step's last vertex; a step starts where the previous
+    ///one ended (the first at 0).
+    @JsonKey(name: "end_index")
+    final int endIndex;
+
+    RouteStep({
+        required this.durationS,
+        required this.endIndex,
+    });
+
+    factory RouteStep.fromJson(Map<String, dynamic> json) => _$RouteStepFromJson(json);
+
+    Map<String, dynamic> toJson() => _$RouteStepToJson(this);
+}
+
+enum DriverRouteFrameType {
+    @JsonValue("driver_route")
+    DRIVER_ROUTE
+}
+
+final driverRouteFrameTypeValues = EnumValues({
+    "driver_route": DriverRouteFrameType.DRIVER_ROUTE
 });
 
 

@@ -773,43 +773,6 @@ class DriverHomeInferred(BaseModel):
     inferred_at: AwareDatetime
 
 
-class DriverLocation(BaseModel):
-    """
-    The booked driver's live position, relayed to the booking's viewers as it arrives; dropped when a socket is slow.
-    """
-
-    model_config = ConfigDict(
-        extra="ignore",
-    )
-    booking_id: UUID
-    lat: Annotated[float, Field(ge=-90.0, le=90.0)]
-    lng: Annotated[float, Field(ge=-180.0, le=180.0)]
-    heading: float | None
-    """
-    Degrees from north; null when the driver's device did not send it.
-    """
-    speed: float | None
-    """
-    Null when the driver's device did not send it.
-    """
-
-
-class DriverLocationFrame(BaseModel):
-    """
-    Frame `driver_location` goway-realtime sends to an app.
-    """
-
-    model_config = ConfigDict(
-        extra="ignore",
-    )
-    type: Literal["driver_location"]
-    data: DriverLocation
-    ts: AwareDatetime
-    """
-    When the server sent the frame, RFC 3339 UTC.
-    """
-
-
 class DriverOfferFilterChanged(BaseModel):
     """
     A driver changed which instant offers they want: how far to the pickup at most and the lowest price.
@@ -1332,38 +1295,6 @@ class LoadingMethod(StrEnum):
     REAR = "rear"
 
 
-class Location(BaseModel):
-    """
-    The driver's position. Relayed to booking viewers and sampled as evidence only while a booking is active.
-    """
-
-    model_config = ConfigDict(
-        extra="ignore",
-    )
-    lat: Annotated[float, Field(ge=-90.0, le=90.0)]
-    lng: Annotated[float, Field(ge=-180.0, le=180.0)]
-    heading: float | None = None
-    """
-    Degrees from north, when the device knows it.
-    """
-    speed: float | None = None
-    """
-    Speed the device reports, when it knows it.
-    """
-
-
-class LocationFrame(BaseModel):
-    """
-    Frame `location` an app sends to goway-realtime.
-    """
-
-    model_config = ConfigDict(
-        extra="ignore",
-    )
-    type: Literal["location"]
-    data: Location
-
-
 class LocationHealth(StrEnum):
     """
     Whether the system may send loads by itself: `ok` needs an "always" permission, precise location, location services on and a fresh fix.
@@ -1409,11 +1340,15 @@ class LocationLatest(BaseModel):
     """
     The driver's sticky GPS region; null until the first one is known.
     """
+    clock_skew_s: int | None
+    """
+    Server clock minus the phone's clock in whole seconds, measured from the batch's `sent_at`; null when the app sends none. The fix's time by the server's clock is `recorded_at` plus this.
+    """
 
 
 class LocationSampled(BaseModel):
     """
-    A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul.
+    A driver's GPS position during an active booking, sampled every `location_sample_seconds` as evidence of the haul. goway-geo stores it with the driver's other fixes.
     """
 
     model_config = ConfigDict(
@@ -1429,8 +1364,34 @@ class LocationSampled(BaseModel):
     lng: Annotated[float, Field(ge=-180.0, le=180.0)]
     recorded_at: AwareDatetime
     """
-    When the position was sampled, RFC 3339 UTC with milliseconds.
+    When the fix was taken, by the server's clock (a wrong phone clock corrected), RFC 3339 UTC with milliseconds. The time it arrived when the app sent none.
     """
+    device_recorded_at: AwareDatetime | None
+    """
+    The same moment by the phone's own clock, as the app sent it; null from an app that sends none. The fix's identity in goway-geo, so the same fix uploaded later in a batch is stored once.
+    """
+    accuracy_m: Annotated[float | None, Field(ge=0.0)]
+    heading: float | None
+    """
+    Degrees from north of the raw fix.
+    """
+    speed: float | None
+    """
+    Metres per second of the raw fix.
+    """
+    is_mock: bool | None
+    """
+    The phone marked the fix as coming from a mock location provider.
+    """
+
+
+class LocationSource(StrEnum):
+    """
+    `live`: from the driver's socket. `sync`: from the driver app's background upload, while its socket is down; it arrives at most once a minute.
+    """
+
+    LIVE = "live"
+    SYNC = "sync"
 
 
 class MarketClassCurve(BaseModel):
@@ -2533,6 +2494,36 @@ class ReviewDecision(StrEnum):
     REJECTED = "rejected"
 
 
+class RouteLeg(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    stop: EtaStop
+    end_index: Annotated[int, Field(ge=0)]
+    """
+    Index in the decoded polyline of the vertex where this leg reaches its stop.
+    """
+    distance_m: Annotated[int, Field(ge=0)]
+    duration_s: Annotated[int, Field(ge=0)]
+    """
+    Expected truck seconds for the leg without traffic: the router's time times `eta_speed_factor`.
+    """
+
+
+class RouteStep(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    end_index: Annotated[int, Field(ge=0)]
+    """
+    Index in the decoded polyline of the step's last vertex; a step starts where the previous one ended (the first at 0).
+    """
+    duration_s: Annotated[float, Field(ge=0.0)]
+    """
+    Expected truck seconds for the step without traffic.
+    """
+
+
 class SearchExhausted(BaseModel):
     """
     To the shipper: no driver took the load within the search window. The search goes on; the app offers to raise the price, move the pickup to a plan or cancel.
@@ -2716,6 +2707,26 @@ class ShipperStatsChanged(BaseModel):
     rating_count: Annotated[int, Field(ge=0)]
     """
     All ratings ever received; only grows.
+    """
+
+
+class SnappedPosition(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    lat: Annotated[float, Field(ge=-90.0, le=90.0)]
+    lng: Annotated[float, Field(ge=-180.0, le=180.0)]
+    heading: Annotated[float | None, Field(ge=0.0, le=360.0)]
+    """
+    Degrees from north along the route, smoothed; null when the driver app has none.
+    """
+    route_version: Annotated[int, Field(ge=1)]
+    """
+    The `driver_route` version this position lies on.
+    """
+    progress_m: Annotated[float, Field(ge=0.0)]
+    """
+    Metres along that route version from its start.
     """
 
 
@@ -3994,6 +4005,18 @@ class BookingEtaData(BaseModel):
     """
     The last region boundary the truck crossed, for «Angrendan o'tdi · 142 km qoldi»; null until it crosses one.
     """
+    remaining_s: Annotated[int | None, Field(ge=0)]
+    """
+    Expected seconds to `eta_stop` from the truck's last known point, traffic included; null when the truck's position is unknown.
+    """
+    time_factor: Annotated[float, Field(ge=0.0)]
+    """
+    Traffic multiplier for the route's `duration_s` values: 1 without traffic data.
+    """
+    route_version: Annotated[int | None, Field(ge=1)]
+    """
+    The `driver_route` this estimate was measured along; null before the booking has one.
+    """
 
 
 class BookingEtaFrame(BaseModel):
@@ -4061,6 +4084,18 @@ class BookingEtaUpdated(BaseModel):
     last_waypoint: PassedWaypoint | None
     """
     The last region boundary the truck crossed, for «Angrendan o'tdi · 142 km qoldi»; null until it crosses one.
+    """
+    remaining_s: Annotated[int | None, Field(ge=0)]
+    """
+    Expected seconds to `eta_stop` from the truck's last known point, traffic included; null when the truck's position is unknown.
+    """
+    time_factor: Annotated[float, Field(ge=0.0)]
+    """
+    Traffic multiplier for the route's `duration_s` values: 1 without traffic data.
+    """
+    route_version: Annotated[int | None, Field(ge=1)]
+    """
+    The `driver_route` this estimate was measured along; null before the booking has one.
     """
 
 
@@ -4218,6 +4253,47 @@ class BookingPlanDue(BaseModel):
     pickup_address: str | None
     """
     First pickup stop's address; null only when the load has no stops.
+    """
+
+
+class BookingRouteChanged(BaseModel):
+    """
+    A booking got a new route: the driver started out or rerouted, or the haul passed a stop. The route is the one both apps draw and the arrival time is measured along.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    booking_id: UUID
+    load_id: UUID
+    carrier_org_id: UUID
+    driver_user_id: UUID
+    shipper_org_id: UUID
+    version: Annotated[int, Field(ge=1)]
+    """
+    Grows by one with every new route of the booking; `snapped.route_version` and `booking_eta.route_version` name it.
+    """
+    polyline: str
+    """
+    The route from where the truck was to its last remaining stop, encoded polyline with precision 6 (1e-6 degrees), latitude first.
+    """
+    distance_m: Annotated[int, Field(ge=0)]
+    duration_s: Annotated[int, Field(ge=0)]
+    """
+    Expected truck seconds for the whole route without traffic. Time left at any point = the remaining steps' `duration_s` times `booking_eta.time_factor`.
+    """
+    legs: list[RouteLeg]
+    """
+    One leg per remaining stop, in order: while `en_route` the pickup then the drop-off, while `in_transit` the drop-off.
+    """
+    steps: list[RouteStep]
+    created_at: AwareDatetime
+    """
+    When the route was made, RFC 3339 UTC.
     """
 
 
@@ -4530,40 +4606,6 @@ class ChatReadFrame(BaseModel):
     """
 
 
-class ClientFrame(
-    RootModel[
-        AuthFrame
-        | PingFrame
-        | GoOnlineFrame
-        | GoOfflineFrame
-        | LocationFrame
-        | OfferResponseFrame
-        | SubscribeBookingFrame
-        | UnsubscribeBookingFrame
-        | SubscribeBoardFrame
-        | UnsubscribeBoardFrame
-        | TypingFrame
-    ]
-):
-    root: Annotated[
-        AuthFrame
-        | PingFrame
-        | GoOnlineFrame
-        | GoOfflineFrame
-        | LocationFrame
-        | OfferResponseFrame
-        | SubscribeBookingFrame
-        | UnsubscribeBookingFrame
-        | SubscribeBoardFrame
-        | UnsubscribeBoardFrame
-        | TypingFrame,
-        Field(discriminator="type", title="ClientFrame"),
-    ]
-    """
-    Any frame an app may send; `type` tells which.
-    """
-
-
 class Connected(BaseModel):
     """
     The `auth` frame was accepted; the socket is live.
@@ -4688,6 +4730,56 @@ class DriverHomeChanged(BaseModel):
     changed_at: AwareDatetime
 
 
+class DriverLocation(BaseModel):
+    """
+    The booked driver's newest position, relayed to the booking's viewers as it arrives and once more right after `subscribe_booking`. An older fix than the last one relayed is never sent. Dropped when a socket is slow.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    booking_id: UUID
+    lat: Annotated[float, Field(ge=-90.0, le=90.0)]
+    lng: Annotated[float, Field(ge=-180.0, le=180.0)]
+    heading: float | None
+    """
+    Degrees from north of the raw fix; null when the driver's device did not send it.
+    """
+    speed: float | None
+    """
+    Metres per second of the raw fix; null when the driver's device did not send it.
+    """
+    accuracy_m: Annotated[float | None, Field(ge=0.0)]
+    """
+    Horizontal accuracy of the raw fix in metres; null when unknown.
+    """
+    recorded_at: AwareDatetime
+    """
+    When the fix was taken, by the server's clock (a wrong phone clock is corrected), RFC 3339 UTC. Its age is `ts` minus this, plus the time since the frame arrived: never compare it with the phone's own clock.
+    """
+    snapped: SnappedPosition | None
+    """
+    The driver app's position on the route, the one both apps draw; null while the truck is off the route or when the fix came from `sync`. Use it only while `route_version` is the route on screen.
+    """
+    source: LocationSource
+
+
+class DriverLocationFrame(BaseModel):
+    """
+    Frame `driver_location` goway-realtime sends to an app.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    type: Literal["driver_location"]
+    data: DriverLocation
+    ts: AwareDatetime
+    """
+    When the server sent the frame, RFC 3339 UTC.
+    """
+
+
 class DriverRegionChanged(BaseModel):
     """
     A driver's sticky GPS region moved: they went deep enough into another region or stayed there long enough.
@@ -4718,6 +4810,55 @@ class DriverRegionChanged(BaseModel):
     at: AwareDatetime
     """
     When the phone recorded that fix.
+    """
+
+
+class DriverRoute(BaseModel):
+    """
+    The route the booked driver follows, the same one both apps draw: sent to the driver and to the booking's viewers when the driver starts out, reroutes or passes a stop, and once more right after `subscribe_booking`. It replaces the route on screen.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    booking_id: UUID
+    version: Annotated[int, Field(ge=1)]
+    """
+    Grows by one with every new route of the booking; `snapped.route_version` and `booking_eta.route_version` name it.
+    """
+    polyline: str
+    """
+    The route from where the truck was to its last remaining stop, encoded polyline with precision 6 (1e-6 degrees), latitude first.
+    """
+    distance_m: Annotated[int, Field(ge=0)]
+    duration_s: Annotated[int, Field(ge=0)]
+    """
+    Expected truck seconds for the whole route without traffic. Time left at any point = the remaining steps' `duration_s` times `booking_eta.time_factor`.
+    """
+    legs: list[RouteLeg]
+    """
+    One leg per remaining stop, in order: while `en_route` the pickup then the drop-off, while `in_transit` the drop-off.
+    """
+    steps: list[RouteStep]
+    created_at: AwareDatetime
+    """
+    When the route was made, RFC 3339 UTC.
+    """
+
+
+class DriverRouteFrame(BaseModel):
+    """
+    Frame `driver_route` goway-realtime sends to an app.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    type: Literal["driver_route"]
+    data: DriverRoute
+    ts: AwareDatetime
+    """
+    When the server sent the frame, RFC 3339 UTC.
     """
 
 
@@ -5029,6 +5170,58 @@ class LoadUpdated(BaseModel):
     """
     Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12.
     """
+
+
+class Location(BaseModel):
+    """
+    The driver's position. Kept while they are online, to tell them how far an offer's pickup is; relayed to the booking's viewers and sampled as evidence only while a trip is under way. Send it every 2 s while moving and every 10 s while standing; fixes kept while offline go to `POST /geo/v1/geo/locations`, never over the socket.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    lat: Annotated[float, Field(ge=-90.0, le=90.0)]
+    lng: Annotated[float, Field(ge=-180.0, le=180.0)]
+    heading: float | None = None
+    """
+    Degrees from north of the raw fix, when the device knows it.
+    """
+    speed: float | None = None
+    """
+    Metres per second of the raw fix, when the device knows it.
+    """
+    accuracy_m: Annotated[float | None, Field(ge=0.0)] = None
+    """
+    Horizontal accuracy of the raw fix in metres, when the device knows it.
+    """
+    recorded_at: AwareDatetime | None = None
+    """
+    When the device took the fix, by the phone's own clock, RFC 3339. Send it with `sent_at`: the server corrects a wrong phone clock from the two. Without it the fix counts as taken when it arrived.
+    """
+    sent_at: AwareDatetime | None = None
+    """
+    When the app sent this frame, by the same phone clock as `recorded_at`.
+    """
+    is_mock: bool | None = None
+    """
+    The operating system marked the fix as coming from a mock location provider.
+    """
+    snapped: SnappedPosition | None = None
+    """
+    Where the driver app puts the truck on the booking's route after its own filtering: the position both apps draw. Null while the truck is off the route.
+    """
+
+
+class LocationFrame(BaseModel):
+    """
+    Frame `location` an app sends to goway-realtime.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    type: Literal["location"]
+    data: Location
 
 
 class MembershipCreated(BaseModel):
@@ -5667,6 +5860,40 @@ class WalletEligibilityChanged(BaseModel):
     side: WalletSide
 
 
+class ClientFrame(
+    RootModel[
+        AuthFrame
+        | PingFrame
+        | GoOnlineFrame
+        | GoOfflineFrame
+        | LocationFrame
+        | OfferResponseFrame
+        | SubscribeBookingFrame
+        | UnsubscribeBookingFrame
+        | SubscribeBoardFrame
+        | UnsubscribeBoardFrame
+        | TypingFrame
+    ]
+):
+    root: Annotated[
+        AuthFrame
+        | PingFrame
+        | GoOnlineFrame
+        | GoOfflineFrame
+        | LocationFrame
+        | OfferResponseFrame
+        | SubscribeBookingFrame
+        | UnsubscribeBookingFrame
+        | SubscribeBoardFrame
+        | UnsubscribeBoardFrame
+        | TypingFrame,
+        Field(discriminator="type", title="ClientFrame"),
+    ]
+    """
+    Any frame an app may send; `type` tells which.
+    """
+
+
 class ServerFrame(
     RootModel[
         ConnectedFrame
@@ -5682,6 +5909,7 @@ class ServerFrame(
         | BookingCompletedFrame
         | BookingCancelledFrame
         | DriverLocationFrame
+        | DriverRouteFrame
         | OffersBlockedFrame
         | OffersUnblockedFrame
         | NotificationFrame
@@ -5717,6 +5945,7 @@ class ServerFrame(
         | BookingCompletedFrame
         | BookingCancelledFrame
         | DriverLocationFrame
+        | DriverRouteFrame
         | OffersBlockedFrame
         | OffersUnblockedFrame
         | NotificationFrame

@@ -1,0 +1,131 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DriverRouteFrame",
+  "description": "Frame `driver_route` goway-realtime sends to an app.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "driver_route"
+    },
+    "data": {
+      "title": "DriverRoute",
+      "description": "The route the booked driver follows, the same one both apps draw: sent to the driver and to the booking's viewers when the driver starts out, reroutes or passes a stop, and once more right after `subscribe_booking`. It replaces the route on screen.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "booking_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Grows by one with every new route of the booking; `snapped.route_version` and `booking_eta.route_version` name it."
+        },
+        "polyline": {
+          "type": "string",
+          "description": "The route from where the truck was to its last remaining stop, encoded polyline with precision 6 (1e-6 degrees), latitude first."
+        },
+        "distance_m": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duration_s": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Expected truck seconds for the whole route without traffic. Time left at any point = the remaining steps' `duration_s` times `booking_eta.time_factor`."
+        },
+        "legs": {
+          "type": "array",
+          "items": {
+            "title": "RouteLeg",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "stop": {
+                "title": "EtaStop",
+                "type": "string",
+                "enum": [
+                  "pickup",
+                  "dropoff"
+                ]
+              },
+              "end_index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Index in the decoded polyline of the vertex where this leg reaches its stop."
+              },
+              "distance_m": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "duration_s": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Expected truck seconds for the leg without traffic: the router's time times `eta_speed_factor`."
+              }
+            },
+            "required": [
+              "stop",
+              "end_index",
+              "distance_m",
+              "duration_s"
+            ]
+          },
+          "description": "One leg per remaining stop, in order: while `en_route` the pickup then the drop-off, while `in_transit` the drop-off."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "title": "RouteStep",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "end_index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Index in the decoded polyline of the step's last vertex; a step starts where the previous one ended (the first at 0)."
+              },
+              "duration_s": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Expected truck seconds for the step without traffic."
+              }
+            },
+            "required": [
+              "end_index",
+              "duration_s"
+            ]
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the route was made, RFC 3339 UTC."
+        }
+      },
+      "required": [
+        "booking_id",
+        "version",
+        "polyline",
+        "distance_m",
+        "duration_s",
+        "legs",
+        "steps",
+        "created_at"
+      ]
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the server sent the frame, RFC 3339 UTC."
+    }
+  },
+  "required": [
+    "type",
+    "data",
+    "ts"
+  ]
+}

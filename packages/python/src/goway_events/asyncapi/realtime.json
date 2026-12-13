@@ -3,7 +3,7 @@
  "info": {
   "title": "GoWay realtime socket",
   "version": "0.1.0",
-  "description": "The WebSocket between goway-realtime and the driver and client apps, described from the server's side: frames\nthe apps send are `receive` (From the app), frames the server sends are `send` (To the app).\n\nEvery frame is a JSON object `{\"type\", \"data\"}`; frames from the server also carry `ts` (RFC 3339 UTC), and\n`ping` and `go_offline` may leave `data` out. The server may add frame types at any time: ignore a frame whose\n`type` the app does not know, and never fail or drop the socket over one.\n\n## Connecting\n\n1. Open `wss://<api host>/realtime/v1/ws` and send `auth` with the access token within 5 seconds. Send the\n   `installation_id` the device was registered under too: removing that device then closes this socket on its\n   own, while without it only an account-wide sign-out does.\n2. A revoked or stale token gets an `error` frame and the socket closes.\n3. On success the server answers `connected`; a second `auth` on the same socket is ignored.\n\nThe server pings every 30 seconds and closes a socket it has not heard from for 75 seconds. Reconnect with\njittered backoff, send `auth` and `go_online` again, and re-read state over REST: the socket is a wake-up signal,\nand frames sent while the app was away are not replayed.\n\n## Offers\n\n- A driver gets offers while online on a line, with an approved carrier, a vehicle whose truck class and loading\n  method match the load, a wallet in good standing, no active booking and a live socket.\n- An offer goes to every eligible driver on the line at once. The first accepted claim wins; the others get\n  `offer_result` with `withdrawn`, which costs them nothing. Nobody is offered the same load twice.\n- One pending offer per driver. It expires at `deadline_at`, and an expired offer is not a decline.\n- The line is saved in goway-auth (`PUT /v1/carrier/line`: regions, return direction, truck; a limited number of\n  changes a day). `go_online` takes no parameters and stays on until `go_offline` or a lost connection; changing\n  the line while online moves the driver to the new queue and repeats `online`.\n- After a disconnect the driver keeps presence and queue position for the offline grace window (90 seconds by\n  default).\n- Locations are relayed only during an active booking, and sampled as delivery evidence every 30 seconds by\n  default.\n"
+  "description": "The WebSocket between goway-realtime and the driver and client apps, described from the server's side: frames\nthe apps send are `receive` (From the app), frames the server sends are `send` (To the app).\n\nEvery frame is a JSON object `{\"type\", \"data\"}`; frames from the server also carry `ts` (RFC 3339 UTC), and\n`ping` and `go_offline` may leave `data` out. The server may add frame types at any time: ignore a frame whose\n`type` the app does not know, and never fail or drop the socket over one.\n\n## Connecting\n\n1. Open `wss://<api host>/realtime/v1/ws` and send `auth` with the access token within 5 seconds. Send the\n   `installation_id` the device was registered under too: removing that device then closes this socket on its\n   own, while without it only an account-wide sign-out does.\n2. A revoked or stale token gets an `error` frame and the socket closes.\n3. On success the server answers `connected`; a second `auth` on the same socket is ignored.\n\nThe server pings every 30 seconds and closes a socket it has not heard from for 75 seconds. Reconnect with\njittered backoff, send `auth` and `go_online` again, and re-read state over REST: the socket is a wake-up signal,\nand frames sent while the app was away are not replayed.\n\n## Offers\n\n- A driver gets offers while online on a line, with an approved carrier, a vehicle whose truck class and loading\n  method match the load, a wallet in good standing, no active booking and a live socket.\n- An offer goes to every eligible driver on the line at once. The first accepted claim wins; the others get\n  `offer_result` with `withdrawn`, which costs them nothing. Nobody is offered the same load twice.\n- One pending offer per driver. It expires at `deadline_at`, and an expired offer is not a decline.\n- The line is saved in goway-auth (`PUT /v1/carrier/line`: regions, return direction, truck; a limited number of\n  changes a day). `go_online` takes no parameters and stays on until `go_offline` or a lost connection; changing\n  the line while online moves the driver to the new queue and repeats `online`.\n- After a disconnect the driver keeps presence and queue position for the offline grace window (90 seconds by\n  default).\n- Locations are relayed only during an active booking, and sampled as delivery evidence every 10 seconds by\n  default.\n\n## Live tracking\n\n- The driver app sends `location` every 2 seconds while moving and every 10 seconds while standing, with the\n  fix's `recorded_at` and the frame's `sent_at` by the phone's clock. Fixes kept while offline go to\n  `POST /geo/v1/geo/locations` once the network is back, never over the socket.\n- The server relays a fix only when it is newer than the last one relayed for that driver, and at most two a\n  second. A fix from the driver app's background upload is relayed too (`source: sync`) when it is the newest.\n- The route both apps draw is the booking's `driver_route`: the driver app asks for a new one with\n  `PUT /loads/v1/bookings/{id}/route` when it leaves the route, and every viewer gets it at once.\n- The driver app snaps its fixes to that route and sends the result as `snapped`; the client draws `snapped`\n  while its `route_version` is the route on screen, and the raw position otherwise.\n- Time left = the route's remaining step seconds times `booking_eta.time_factor`, computed on the phone as the\n  truck moves.\n- `subscribe_booking` answers `subscribed`, then the current `driver_route`, the last `driver_location` (however\n  old: its `recorded_at` says how old) and the last `booking_eta`.\n"
  },
  "defaultContentType": "application/json",
  "servers": {
@@ -100,6 +100,9 @@
     },
     "driverLocation": {
      "$ref": "#/components/messages/driverLocation"
+    },
+    "driverRoute": {
+     "$ref": "#/components/messages/driverRoute"
     },
     "verificationChanged": {
      "$ref": "#/components/messages/verificationChanged"
@@ -248,6 +251,9 @@
     },
     {
      "$ref": "#/channels/socket/messages/driverLocation"
+    },
+    {
+     "$ref": "#/channels/socket/messages/driverRoute"
     },
     {
      "$ref": "#/channels/socket/messages/verificationChanged"
@@ -501,7 +507,7 @@
       },
       "data": {
        "title": "Location",
-       "description": "The driver's position. Relayed to booking viewers and sampled as evidence only while a booking is active.",
+       "description": "The driver's position. Kept while they are online, to tell them how far an offer's pickup is; relayed to the booking's viewers and sampled as evidence only while a trip is under way. Send it every 2 s while moving and every 10 s while standing; fixes kept while offline go to `POST /geo/v1/geo/locations`, never over the socket.",
        "type": "object",
        "additionalProperties": false,
        "properties": {
@@ -520,14 +526,96 @@
           "number",
           "null"
          ],
-         "description": "Degrees from north, when the device knows it."
+         "description": "Degrees from north of the raw fix, when the device knows it."
         },
         "speed": {
          "type": [
           "number",
           "null"
          ],
-         "description": "Speed the device reports, when it knows it."
+         "description": "Metres per second of the raw fix, when the device knows it."
+        },
+        "accuracy_m": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0,
+         "description": "Horizontal accuracy of the raw fix in metres, when the device knows it."
+        },
+        "recorded_at": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "format": "date-time",
+         "description": "When the device took the fix, by the phone's own clock, RFC 3339. Send it with `sent_at`: the server corrects a wrong phone clock from the two. Without it the fix counts as taken when it arrived."
+        },
+        "sent_at": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "format": "date-time",
+         "description": "When the app sent this frame, by the same phone clock as `recorded_at`."
+        },
+        "is_mock": {
+         "type": [
+          "boolean",
+          "null"
+         ],
+         "description": "The operating system marked the fix as coming from a mock location provider."
+        },
+        "snapped": {
+         "anyOf": [
+          {
+           "title": "SnappedPosition",
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+            "lat": {
+             "type": "number",
+             "minimum": -90,
+             "maximum": 90
+            },
+            "lng": {
+             "type": "number",
+             "minimum": -180,
+             "maximum": 180
+            },
+            "heading": {
+             "type": [
+              "number",
+              "null"
+             ],
+             "minimum": 0,
+             "maximum": 360,
+             "description": "Degrees from north along the route, smoothed; null when the driver app has none."
+            },
+            "route_version": {
+             "type": "integer",
+             "minimum": 1,
+             "description": "The `driver_route` version this position lies on."
+            },
+            "progress_m": {
+             "type": "number",
+             "minimum": 0,
+             "description": "Metres along that route version from its start."
+            }
+           },
+           "required": [
+            "lat",
+            "lng",
+            "heading",
+            "route_version",
+            "progress_m"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "Where the driver app puts the truck on the booking's route after its own filtering: the position both apps draw. Null while the truck is off the route."
         }
        },
        "required": [
@@ -550,7 +638,18 @@
         "lat": 40.103922,
         "lng": 65.373398,
         "heading": 247.5,
-        "speed": 72.4
+        "speed": 72.4,
+        "accuracy_m": 6.5,
+        "recorded_at": "2026-10-14T14:29:59.900+05:00",
+        "sent_at": "2026-10-14T14:30:00.050+05:00",
+        "is_mock": false,
+        "snapped": {
+         "lat": 40.103918,
+         "lng": 65.373401,
+         "heading": 181.5,
+         "route_version": 2,
+         "progress_m": 1834.2
+        }
        }
       }
      },
@@ -1742,6 +1841,27 @@
           }
          ],
          "description": "The last region boundary the truck crossed, for «Angrendan o'tdi · 142 km qoldi»; null until it crosses one."
+        },
+        "remaining_s": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0,
+         "description": "Expected seconds to `eta_stop` from the truck's last known point, traffic included; null when the truck's position is unknown."
+        },
+        "time_factor": {
+         "type": "number",
+         "minimum": 0,
+         "description": "Traffic multiplier for the route's `duration_s` values: 1 without traffic data."
+        },
+        "route_version": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 1,
+         "description": "The `driver_route` this estimate was measured along; null before the booking has one."
         }
        },
        "required": [
@@ -1752,7 +1872,10 @@
         "eta_from",
         "eta_to",
         "remaining_km",
-        "last_waypoint"
+        "last_waypoint",
+        "remaining_s",
+        "time_factor",
+        "route_version"
        ]
       },
       "ts": {
@@ -1780,7 +1903,10 @@
         "eta_from": "2026-10-14T10:05:00.123Z",
         "eta_to": "2026-10-14T10:25:00.123Z",
         "remaining_km": null,
-        "last_waypoint": null
+        "last_waypoint": null,
+        "remaining_s": 1500,
+        "time_factor": 1.0,
+        "route_version": 2
        },
        "ts": "2026-10-14T09:30:00.123Z"
       }
@@ -1988,7 +2114,7 @@
       },
       "data": {
        "title": "DriverLocation",
-       "description": "The booked driver's live position, relayed to the booking's viewers as it arrives; dropped when a socket is slow.",
+       "description": "The booked driver's newest position, relayed to the booking's viewers as it arrives and once more right after `subscribe_booking`. An older fix than the last one relayed is never sent. Dropped when a socket is slow.",
        "type": "object",
        "additionalProperties": false,
        "properties": {
@@ -2011,14 +2137,87 @@
           "number",
           "null"
          ],
-         "description": "Degrees from north; null when the driver's device did not send it."
+         "description": "Degrees from north of the raw fix; null when the driver's device did not send it."
         },
         "speed": {
          "type": [
           "number",
           "null"
          ],
-         "description": "Null when the driver's device did not send it."
+         "description": "Metres per second of the raw fix; null when the driver's device did not send it."
+        },
+        "accuracy_m": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0,
+         "description": "Horizontal accuracy of the raw fix in metres; null when unknown."
+        },
+        "recorded_at": {
+         "type": "string",
+         "format": "date-time",
+         "description": "When the fix was taken, by the server's clock (a wrong phone clock is corrected), RFC 3339 UTC. Its age is `ts` minus this, plus the time since the frame arrived: never compare it with the phone's own clock."
+        },
+        "snapped": {
+         "anyOf": [
+          {
+           "title": "SnappedPosition",
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+            "lat": {
+             "type": "number",
+             "minimum": -90,
+             "maximum": 90
+            },
+            "lng": {
+             "type": "number",
+             "minimum": -180,
+             "maximum": 180
+            },
+            "heading": {
+             "type": [
+              "number",
+              "null"
+             ],
+             "minimum": 0,
+             "maximum": 360,
+             "description": "Degrees from north along the route, smoothed; null when the driver app has none."
+            },
+            "route_version": {
+             "type": "integer",
+             "minimum": 1,
+             "description": "The `driver_route` version this position lies on."
+            },
+            "progress_m": {
+             "type": "number",
+             "minimum": 0,
+             "description": "Metres along that route version from its start."
+            }
+           },
+           "required": [
+            "lat",
+            "lng",
+            "heading",
+            "route_version",
+            "progress_m"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "The driver app's position on the route, the one both apps draw; null while the truck is off the route or when the fix came from `sync`. Use it only while `route_version` is the route on screen."
+        },
+        "source": {
+         "title": "LocationSource",
+         "type": "string",
+         "enum": [
+          "live",
+          "sync"
+         ],
+         "description": "`live`: from the driver's socket. `sync`: from the driver app's background upload, while its socket is down; it arrives at most once a minute."
         }
        },
        "required": [
@@ -2026,7 +2225,11 @@
         "lat",
         "lng",
         "heading",
-        "speed"
+        "speed",
+        "accuracy_m",
+        "recorded_at",
+        "snapped",
+        "source"
        ]
       },
       "ts": {
@@ -2050,10 +2253,189 @@
         "booking_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e02",
         "lat": 40.103922,
         "lng": 65.373398,
-        "heading": 247.5,
-        "speed": 72.4
+        "heading": 182.0,
+        "speed": 16.4,
+        "accuracy_m": 6.5,
+        "recorded_at": "2026-10-14T09:30:00.123Z",
+        "snapped": {
+         "lat": 40.103918,
+         "lng": 65.373401,
+         "heading": 181.5,
+         "route_version": 2,
+         "progress_m": 1834.2
+        },
+        "source": "live"
        },
        "ts": "2026-10-14T09:30:00.123Z"
+      }
+     }
+    ]
+   },
+   "driverRoute": {
+    "name": "driver_route",
+    "title": "Driver route",
+    "payload": {
+     "title": "DriverRouteFrame",
+     "description": "Frame `driver_route` goway-realtime sends to an app.",
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "driver_route"
+      },
+      "data": {
+       "title": "DriverRoute",
+       "description": "The route the booked driver follows, the same one both apps draw: sent to the driver and to the booking's viewers when the driver starts out, reroutes or passes a stop, and once more right after `subscribe_booking`. It replaces the route on screen.",
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "booking_id": {
+         "type": "string",
+         "format": "uuid"
+        },
+        "version": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Grows by one with every new route of the booking; `snapped.route_version` and `booking_eta.route_version` name it."
+        },
+        "polyline": {
+         "type": "string",
+         "description": "The route from where the truck was to its last remaining stop, encoded polyline with precision 6 (1e-6 degrees), latitude first."
+        },
+        "distance_m": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "duration_s": {
+         "type": "integer",
+         "minimum": 0,
+         "description": "Expected truck seconds for the whole route without traffic. Time left at any point = the remaining steps' `duration_s` times `booking_eta.time_factor`."
+        },
+        "legs": {
+         "type": "array",
+         "items": {
+          "title": "RouteLeg",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "stop": {
+            "title": "EtaStop",
+            "type": "string",
+            "enum": [
+             "pickup",
+             "dropoff"
+            ]
+           },
+           "end_index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Index in the decoded polyline of the vertex where this leg reaches its stop."
+           },
+           "distance_m": {
+            "type": "integer",
+            "minimum": 0
+           },
+           "duration_s": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Expected truck seconds for the leg without traffic: the router's time times `eta_speed_factor`."
+           }
+          },
+          "required": [
+           "stop",
+           "end_index",
+           "distance_m",
+           "duration_s"
+          ]
+         },
+         "description": "One leg per remaining stop, in order: while `en_route` the pickup then the drop-off, while `in_transit` the drop-off."
+        },
+        "steps": {
+         "type": "array",
+         "items": {
+          "title": "RouteStep",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "end_index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Index in the decoded polyline of the step's last vertex; a step starts where the previous one ended (the first at 0)."
+           },
+           "duration_s": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Expected truck seconds for the step without traffic."
+           }
+          },
+          "required": [
+           "end_index",
+           "duration_s"
+          ]
+         }
+        },
+        "created_at": {
+         "type": "string",
+         "format": "date-time",
+         "description": "When the route was made, RFC 3339 UTC."
+        }
+       },
+       "required": [
+        "booking_id",
+        "version",
+        "polyline",
+        "distance_m",
+        "duration_s",
+        "legs",
+        "steps",
+        "created_at"
+       ]
+      },
+      "ts": {
+       "type": "string",
+       "format": "date-time",
+       "description": "When the server sent the frame, RFC 3339 UTC."
+      }
+     },
+     "required": [
+      "type",
+      "data",
+      "ts"
+     ]
+    },
+    "examples": [
+     {
+      "name": "Driver route",
+      "payload": {
+       "type": "driver_route",
+       "data": {
+        "booking_id": "0192f6a0-7c1e-7b3a-9d2e-1a2b3c4d5e02",
+        "version": 2,
+        "polyline": "ok{xmA{jrccCv|AkHvuBoi@zdBgpA",
+        "distance_m": 640,
+        "duration_s": 118,
+        "legs": [
+         {
+          "stop": "pickup",
+          "end_index": 3,
+          "distance_m": 640,
+          "duration_s": 118
+         }
+        ],
+        "steps": [
+         {
+          "end_index": 1,
+          "duration_s": 31.0
+         },
+         {
+          "end_index": 3,
+          "duration_s": 87.0
+         }
+        ],
+        "created_at": "2026-10-14T09:29:58.412Z"
+       },
+       "ts": "2026-10-14T09:29:58.500Z"
       }
      }
     ]

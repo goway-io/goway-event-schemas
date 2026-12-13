@@ -71,6 +71,7 @@ fn through(title: &str, value: &Value) -> Result<Value, serde_json::Error> {
         "BookingCreated" => round_trip::<goway_events::BookingCreated>(value),
         "BookingStatusChanged" => round_trip::<goway_events::BookingStatusChanged>(value),
         "BookingEtaUpdated" => round_trip::<goway_events::BookingEtaUpdated>(value),
+        "BookingRouteChanged" => round_trip::<goway_events::BookingRouteChanged>(value),
         "BookingCompleted" => round_trip::<goway_events::BookingCompleted>(value),
         "BookingCancelled" => round_trip::<goway_events::BookingCancelled>(value),
         "BookingAmountClaimed" => round_trip::<goway_events::BookingAmountClaimed>(value),
