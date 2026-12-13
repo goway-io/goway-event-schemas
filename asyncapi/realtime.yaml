@@ -44,6 +44,9 @@ info:
       `POST /geo/v1/geo/locations` once the network is back, never over the socket.
     - The server relays a fix only when it is newer than the last one relayed for that driver, and at most two a
       second. A fix from the driver app's background upload is relayed too (`source: sync`) when it is the newest.
+    - A socket that reads slowly skips positions rather than falling behind: once 16 frames wait for it, a
+      `driver_location` (or `search_progress`) is dropped and the next one, newer, goes out. Steps, offers and
+      other frames that must arrive still queue; past 256 waiting the socket is closed with 1013.
     - The route both apps draw is the booking's `driver_route`: the driver app asks for a new one with
       `PUT /loads/v1/bookings/{id}/route` when it leaves the route, and every viewer gets it at once.
     - The driver app snaps its fixes to that route and sends the result as `snapped`; the client draws `snapped`
