@@ -956,6 +956,10 @@ BookingEtaData _$BookingEtaDataFromJson(
   ($checkedConvert) {
     final val = BookingEtaData(
       bookingId: $checkedConvert('booking_id', (v) => v as String),
+      computedAt: $checkedConvert(
+        'computed_at',
+        (v) => DateTime.parse(v as String),
+      ),
       etaFrom: $checkedConvert(
         'eta_from',
         (v) => v == null ? null : DateTime.parse(v as String),
@@ -994,6 +998,7 @@ BookingEtaData _$BookingEtaDataFromJson(
   },
   fieldKeyMap: const {
     'bookingId': 'booking_id',
+    'computedAt': 'computed_at',
     'etaFrom': 'eta_from',
     'etaStop': 'eta_stop',
     'etaTo': 'eta_to',
@@ -1009,6 +1014,7 @@ BookingEtaData _$BookingEtaDataFromJson(
 Map<String, dynamic> _$BookingEtaDataToJson(BookingEtaData instance) =>
     <String, dynamic>{
       'booking_id': instance.bookingId,
+      'computed_at': instance.computedAt.toIso8601String(),
       'eta_from': ?instance.etaFrom?.toIso8601String(),
       'eta_stop': ?_$EtaStopEnumMap[instance.etaStop],
       'eta_to': ?instance.etaTo?.toIso8601String(),

@@ -1071,6 +1071,10 @@ export interface BookingEtaData {
    * The `driver_route` this estimate was measured along; null before the booking has one.
    */
   route_version: number | null;
+  /**
+   * When the estimate was made, by the server's clock: for one made from the truck's position, the time of that fix. `remaining_s` counts down from here, so its age on arrival is the frame's `ts` minus this.
+   */
+  computed_at: string;
 }
 /**
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
@@ -1155,6 +1159,10 @@ export interface BookingEtaUpdated {
    * The `driver_route` this estimate was measured along; null before the booking has one.
    */
   route_version: number | null;
+  /**
+   * When the estimate was made, by the server's clock: for one made from the truck's position, the time of that fix. `remaining_s` counts down from here, so its age on arrival is the frame's `ts` minus this.
+   */
+  computed_at: string;
 }
 /**
  * Someone on the haul reported a problem («Muammo bor»). Until an operator resolves it the haul is under review: its step does not move, the waiting clock is paused and the driver's cancellation does not count against them.

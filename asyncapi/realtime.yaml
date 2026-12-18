@@ -54,7 +54,8 @@ info:
     - Time left = the route's remaining step seconds times `booking_eta.time_factor`, computed on the phone as the
       truck moves.
     - `subscribe_booking` answers `subscribed`, then the current `driver_route`, the last `driver_location` (however
-      old: its `recorded_at` says how old) and the last `booking_eta`.
+      old: its `recorded_at` says how old) and the last `booking_eta` (its `computed_at` says how old). A replayed
+      frame's `ts` is the time it is sent again, never the original one.
 defaultContentType: application/json
 servers:
   production:

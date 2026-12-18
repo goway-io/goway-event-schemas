@@ -851,6 +851,8 @@ pub struct BookingCreatedFrame {
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct BookingEtaData {
     pub booking_id: ::uuid::Uuid,
+    #[doc = "When the estimate was made, by the server's clock: for one made from the truck's position, the time of that fix. `remaining_s` counts down from here, so its age on arrival is the frame's `ts` minus this."]
+    pub computed_at: ::chrono::DateTime<::chrono::offset::Utc>,
     #[doc = "Earliest expected arrival at `eta_stop`; null with it. ISO 8601 with offset, as Python's `isoformat()` writes it."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub eta_from: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
@@ -891,6 +893,8 @@ pub struct BookingEtaFrame {
 pub struct BookingEtaUpdated {
     pub booking_id: ::uuid::Uuid,
     pub carrier_org_id: ::uuid::Uuid,
+    #[doc = "When the estimate was made, by the server's clock: for one made from the truck's position, the time of that fix. `remaining_s` counts down from here, so its age on arrival is the frame's `ts` minus this."]
+    pub computed_at: ::chrono::DateTime<::chrono::offset::Utc>,
     pub driver_user_id: ::uuid::Uuid,
     #[doc = "Earliest expected arrival at `eta_stop`; null with it. ISO 8601 with offset, as Python's `isoformat()` writes it."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]

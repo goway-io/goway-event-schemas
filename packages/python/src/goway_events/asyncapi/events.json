@@ -5399,6 +5399,11 @@
        ],
        "minimum": 1,
        "description": "The `driver_route` this estimate was measured along; null before the booking has one."
+      },
+      "computed_at": {
+       "type": "string",
+       "format": "date-time",
+       "description": "When the estimate was made, by the server's clock: for one made from the truck's position, the time of that fix. `remaining_s` counts down from here, so its age on arrival is the frame's `ts` minus this."
       }
      },
      "required": [
@@ -5419,7 +5424,8 @@
       "last_waypoint",
       "remaining_s",
       "time_factor",
-      "route_version"
+      "route_version",
+      "computed_at"
      ]
     },
     "examples": [
@@ -5443,7 +5449,8 @@
        "last_waypoint": null,
        "remaining_s": null,
        "time_factor": 1.0,
-       "route_version": null
+       "route_version": null,
+       "computed_at": "2026-10-14T09:29:58.123456+00:00"
       }
      },
      {
@@ -5466,7 +5473,8 @@
        "last_waypoint": null,
        "remaining_s": 1500,
        "time_factor": 1.0,
-       "route_version": 2
+       "route_version": 2,
+       "computed_at": "2026-10-14T09:29:58.123456+00:00"
       }
      },
      {
@@ -5492,7 +5500,8 @@
        },
        "remaining_s": 1500,
        "time_factor": 1.0,
-       "route_version": 2
+       "route_version": 2,
+       "computed_at": "2026-10-14T09:29:58.123456+00:00"
       }
      }
     ]

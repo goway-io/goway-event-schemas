@@ -19,5 +19,6 @@
   },
   "remaining_s": 1500,
   "time_factor": 1.0,
-  "route_version": 2
+  "route_version": 2,
+  "computed_at": "2026-10-14T09:29:58.123456+00:00"
 }

@@ -1324,6 +1324,12 @@ class BookingEtaData {
     @JsonKey(name: "booking_id")
     final String bookingId;
     
+    ///When the estimate was made, by the server's clock: for one made from the truck's
+    ///position, the time of that fix. `remaining_s` counts down from here, so its age on
+    ///arrival is the frame's `ts` minus this.
+    @JsonKey(name: "computed_at")
+    final DateTime computedAt;
+    
     ///Earliest expected arrival at `eta_stop`; null with it. ISO 8601 with offset, as Python's
     ///`isoformat()` writes it.
     @JsonKey(name: "eta_from")
@@ -1367,6 +1373,7 @@ class BookingEtaData {
 
     BookingEtaData({
         required this.bookingId,
+        required this.computedAt,
         required this.etaFrom,
         required this.etaStop,
         required this.etaTo,

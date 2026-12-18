@@ -4025,6 +4025,10 @@ class BookingEtaData(BaseModel):
     """
     The `driver_route` this estimate was measured along; null before the booking has one.
     """
+    computed_at: AwareDatetime
+    """
+    When the estimate was made, by the server's clock: for one made from the truck's position, the time of that fix. `remaining_s` counts down from here, so its age on arrival is the frame's `ts` minus this.
+    """
 
 
 class BookingEtaFrame(BaseModel):
@@ -4104,6 +4108,10 @@ class BookingEtaUpdated(BaseModel):
     route_version: Annotated[int | None, Field(ge=1)]
     """
     The `driver_route` this estimate was measured along; null before the booking has one.
+    """
+    computed_at: AwareDatetime
+    """
+    When the estimate was made, by the server's clock: for one made from the truck's position, the time of that fix. `remaining_s` counts down from here, so its age on arrival is the frame's `ts` minus this.
     """
 
 
