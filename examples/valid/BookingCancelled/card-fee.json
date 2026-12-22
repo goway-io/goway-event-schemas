@@ -13,5 +13,6 @@
   "fee_amount": 131325,
   "currency": "UZS",
   "load_code": "GW-7F3K2M",
-  "payment_method": "card"
+  "payment_method": "card",
+  "fee_from_card": true
 }

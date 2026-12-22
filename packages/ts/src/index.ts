@@ -726,6 +726,10 @@ export interface BookingCancelled {
    * Cancellation fee the shipper owes the carrier, whole so'm (`cancel_fee_percent` once the driver set off); null when none.
    */
   fee_amount: number | null;
+  /**
+   * The fee is taken from the sum blocked on the shipper's card. False when there is no fee, and when it is owed from the shipper's wallet: a load not paid by card, or one paid by card with nothing blocked. What the card then does not give is told by `payment.capture_failed`. Absent from events older than 2026-12-22.
+   */
+  fee_from_card?: boolean;
   currency: string;
   /**
    * The load's short code, for example `GW-7F3K2M`; wallets and receipts show it.
