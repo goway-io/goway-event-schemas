@@ -149,6 +149,11 @@
         "null"
       ],
       "description": "The load's route length in kilometres; null when it was never measured. Absent from events older than 2026-12."
+    },
+    "trucks": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22."
     }
   },
   "required": [

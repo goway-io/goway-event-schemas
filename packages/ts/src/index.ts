@@ -6,6 +6,13 @@
  */
 export type AccountType = "individual" | "business";
 /**
+ * Whose tap made the haul: `carrier` when the driver took the load or accepted the shipper's price, `shipper` when the shipper accepted the driver's offer. The other side is the one who does not know yet. Absent from events older than 2026-12-22.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "AgreedBy".
+ */
+export type AgreedBy = "carrier" | "shipper";
+/**
  * `pickup` while the driver is on the way to load, `dropoff` while the cargo is on the truck.
  *
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
@@ -176,6 +183,11 @@ export type ClientFrame =
 export type OfferAction = "accept" | "decline";
 /**
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "DeviceFeature".
+ */
+export type DeviceFeature = "quiet_channel" | "live_trip";
+/**
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
  * via the `definition` "DevicePlatform".
  */
 export type DevicePlatform = "android" | "ios" | "web";
@@ -286,6 +298,13 @@ export type LocationHealth = "ok" | "stale" | "no_permission" | "approximate" | 
  * via the `definition` "OrgRole".
  */
 export type OrgRole = "owner" | "member";
+/**
+ * How loud the notice is. `sound`: the reader must act or know now, so the app may show a banner. `quiet`: good to know, shown without a sound. `list`: a record in the feed only (a receipt, the reader's own action, one approved paper), so no banner. Absent from events older than 2026-12-22 and from announcements.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "NoticeLevel".
+ */
+export type NoticeLevel = "sound" | "quiet" | "list";
 /**
  * Who made the offer and how.
  *
@@ -740,6 +759,14 @@ export interface BookingCancelled {
    * The shipper cancelled after the driver's `late_after` had passed with the truck not yet at the pickup: no fee, and it counts against the driver (`penalized`). Absent from events older than 2026-12.
    */
   driver_late?: boolean;
+  /**
+   * The booked truck's plate as written on the booking; null when it has none. Absent from events older than 2026-12-22.
+   */
+  vehicle_plate?: string | null;
+  /**
+   * How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22.
+   */
+  trucks?: number;
 }
 /**
  * The haul was cancelled; the app reads the booking for what it costs whom. The internal event's ids for organizations, recipients and the event itself never reach an app.
@@ -852,6 +879,10 @@ export interface BookingCompleted {
    * The load's route length in kilometres; null when it was never measured. Absent from events older than 2026-12.
    */
   distance_km?: number | null;
+  /**
+   * How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22.
+   */
+  trucks?: number;
 }
 /**
  * One priced line of the haul.
@@ -987,6 +1018,31 @@ export interface BookingCreated {
    * The driver booked a plan: a load scheduled ahead, taken from the plan list.
    */
   plan: boolean;
+  agreed_by?: AgreedBy;
+  /**
+   * The booked truck's plate as written on the booking; null when it has none. Absent from events older than 2026-12-22.
+   */
+  vehicle_plate?: string | null;
+  /**
+   * How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22.
+   */
+  trucks?: number;
+  /**
+   * The booked vehicle's truck class code. Absent from events older than 2026-12-22.
+   */
+  truck_class?: string;
+  /**
+   * The pickup region's name in every language geo has it in, for the live trip card. Absent while geo cannot say.
+   */
+  from_name?: {
+    [k: string]: string;
+  };
+  /**
+   * The drop-off region's name in every language geo has it in, for the live trip card. Absent while geo cannot say.
+   */
+  to_name?: {
+    [k: string]: string;
+  };
 }
 /**
  * A haul was booked. Sent to the booked driver and to the shipper who posted the load; the app reads the booking for the rest. The internal event's ids for organizations, recipients and the event itself never reach an app.
@@ -1443,6 +1499,14 @@ export interface BookingStatusChanged {
    * When the step happened: the driver's tap, which an app offline for a while sends late. Steps arrive in order; this is the time to show.
    */
   occurred_at: string;
+  /**
+   * The booked truck's plate as written on the booking; null when it has none. Absent from events older than 2026-12-22.
+   */
+  vehicle_plate?: string | null;
+  /**
+   * How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22.
+   */
+  trucks?: number;
 }
 /**
  * The haul moved to another step. The internal event's ids for organizations, recipients and the event itself never reach an app.
@@ -2273,6 +2337,18 @@ export interface DeviceUpserted {
    */
   push_updated_at?: string | null;
   side?: MembershipSide;
+  /**
+   * What the app installed there can show, as it last said. `quiet_channel`: it made the Android channel `quiet`, so a notice can arrive without a sound. `live_trip`: it draws the live trip card from a data message (Android). Absent or empty: neither.
+   */
+  features?: DeviceFeature[];
+  /**
+   * iOS 17.2+: the push-to-start token of the live trip card, with which the server opens the card on a phone whose app is closed; null when the app has none.
+   */
+  live_start_token?: string | null;
+  /**
+   * The app's own id of the install, as it signed in with. Absent from events older than 2026-12-22.
+   */
+  installation_id?: string;
 }
 /**
  * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
@@ -3680,6 +3756,10 @@ export interface Notification {
    * Unread feed items, this one included.
    */
   unread: number | null;
+  /**
+   * How loud the notice is. `sound`: the reader must act or know now, so the app may show a banner. `quiet`: good to know, shown without a sound. `list`: a record in the feed only (a receipt, the reader's own action, one approved paper), so no banner. Null: show it as `quiet`.
+   */
+  level: "sound" | "quiet" | "list" | null;
 }
 /**
  * A message landed in a user's notification feed: from an event, or from an admin announcement (`kind: announcement`). `side` is the side the notice is for, shown only in that side's app; a notice about the person has none and every app shows it.
@@ -3717,6 +3797,7 @@ export interface NotificationCreated {
    */
   unread?: number;
   side?: MembershipSide;
+  level?: NoticeLevel;
 }
 /**
  * Frame `notification` goway-realtime sends to an app.

@@ -14,5 +14,17 @@
   "duration_min": 330,
   "busy_from": "2026-10-15T02:00:00+00:00",
   "busy_until": "2026-10-15T15:30:00+00:00",
-  "plan": false
+  "plan": false,
+  "agreed_by": "carrier",
+  "vehicle_plate": "01A123BC",
+  "truck_class": "isuzu",
+  "trucks": 1,
+  "from_name": {
+    "uz": "Toshkent shahri",
+    "ru": "город Ташкент"
+  },
+  "to_name": {
+    "uz": "Samarqand viloyati",
+    "ru": "Самаркандская область"
+  }
 }

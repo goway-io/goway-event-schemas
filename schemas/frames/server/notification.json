@@ -58,6 +58,19 @@
           ],
           "minimum": 0,
           "description": "Unread feed items, this one included."
+        },
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "sound",
+            "quiet",
+            "list",
+            null
+          ],
+          "description": "How loud the notice is. `sound`: the reader must act or know now, so the app may show a banner. `quiet`: good to know, shown without a sound. `list`: a record in the feed only (a receipt, the reader's own action, one approved paper), so no banner. Null: show it as `quiet`."
         }
       },
       "required": [
@@ -66,7 +79,8 @@
         "title",
         "body",
         "data",
-        "unread"
+        "unread",
+        "level"
       ]
     },
     "ts": {

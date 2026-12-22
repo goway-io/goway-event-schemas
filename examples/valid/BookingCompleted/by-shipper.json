@@ -26,5 +26,6 @@
   "waiting_billable": true,
   "total_amount": 4600000,
   "currency": "UZS",
-  "load_code": "GW-7F3K2M"
+  "load_code": "GW-7F3K2M",
+  "trucks": 1
 }

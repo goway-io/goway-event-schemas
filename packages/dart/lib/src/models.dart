@@ -2404,6 +2404,13 @@ class Notification {
     ///Template kind, for example `driver_found` or `announcement`.
     @JsonKey(name: "kind")
     final String? kind;
+    
+    ///How loud the notice is. `sound`: the reader must act or know now, so the app may show a
+    ///banner. `quiet`: good to know, shown without a sound. `list`: a record in the feed only
+    ///(a receipt, the reader's own action, one approved paper), so no banner. Null: show it as
+    ///`quiet`.
+    @JsonKey(name: "level")
+    final Level? level;
     @JsonKey(name: "notification_id")
     final String? notificationId;
     
@@ -2419,6 +2426,7 @@ class Notification {
         required this.body,
         required this.data,
         required this.kind,
+        required this.level,
         required this.notificationId,
         required this.title,
         required this.unread,
@@ -2428,6 +2436,21 @@ class Notification {
 
     Map<String, dynamic> toJson() => _$NotificationToJson(this);
 }
+
+enum Level {
+    @JsonValue("list")
+    LIST,
+    @JsonValue("quiet")
+    QUIET,
+    @JsonValue("sound")
+    SOUND
+}
+
+final levelValues = EnumValues({
+    "list": Level.LIST,
+    "quiet": Level.QUIET,
+    "sound": Level.SOUND
+});
 
 enum NotificationFrameType {
     @JsonValue("notification")

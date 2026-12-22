@@ -54,6 +54,18 @@
       "type": "string",
       "format": "date-time",
       "description": "When the step happened: the driver's tap, which an app offline for a while sends late. Steps arrive in order; this is the time to show."
+    },
+    "vehicle_plate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The booked truck's plate as written on the booking; null when it has none. Absent from events older than 2026-12-22."
+    },
+    "trucks": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22."
     }
   },
   "required": [

@@ -98,6 +98,45 @@
     "plan": {
       "type": "boolean",
       "description": "The driver booked a plan: a load scheduled ahead, taken from the plan list."
+    },
+    "agreed_by": {
+      "title": "AgreedBy",
+      "type": "string",
+      "enum": [
+        "carrier",
+        "shipper"
+      ],
+      "description": "Whose tap made the haul: `carrier` when the driver took the load or accepted the shipper's price, `shipper` when the shipper accepted the driver's offer. The other side is the one who does not know yet. Absent from events older than 2026-12-22."
+    },
+    "vehicle_plate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The booked truck's plate as written on the booking; null when it has none. Absent from events older than 2026-12-22."
+    },
+    "trucks": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22."
+    },
+    "truck_class": {
+      "type": "string",
+      "description": "The booked vehicle's truck class code. Absent from events older than 2026-12-22."
+    },
+    "from_name": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The pickup region's name in every language geo has it in, for the live trip card. Absent while geo cannot say."
+    },
+    "to_name": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The drop-off region's name in every language geo has it in, for the live trip card. Absent while geo cannot say."
     }
   },
   "required": [

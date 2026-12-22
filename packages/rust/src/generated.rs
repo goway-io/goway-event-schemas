@@ -41,6 +41,44 @@ impl ::std::convert::TryFrom<::std::string::String> for AccountType {
         value.parse()
     }
 }
+#[doc = "Whose tap made the haul: `carrier` when the driver took the load or accepted the shipper's price, `shipper` when the shipper accepted the driver's offer. The other side is the one who does not know yet. Absent from events older than 2026-12-22."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum AgreedBy {
+    #[serde(rename = "carrier")]
+    Carrier,
+    #[serde(rename = "shipper")]
+    Shipper,
+}
+impl ::std::fmt::Display for AgreedBy {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Carrier => f.write_str("carrier"),
+            Self::Shipper => f.write_str("shipper"),
+        }
+    }
+}
+impl ::std::str::FromStr for AgreedBy {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "carrier" => Ok(Self::Carrier),
+            "shipper" => Ok(Self::Shipper),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for AgreedBy {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for AgreedBy {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 #[doc = "`pickup` while the driver is on the way to load, `dropoff` while the cargo is on the truck."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum ArrivalStop {
@@ -432,6 +470,12 @@ pub struct BookingCancelled {
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub reason_code: ::std::option::Option<::std::string::String>,
     pub shipper_org_id: ::uuid::Uuid,
+    #[doc = "How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub trucks: ::std::option::Option<::std::num::NonZeroU64>,
+    #[doc = "The booked truck's plate as written on the booking; null when it has none. Absent from events older than 2026-12-22."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub vehicle_plate: ::std::option::Option<::std::string::String>,
 }
 #[doc = "`BookingCancelledCurrency`"]
 #[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -588,6 +632,9 @@ pub struct BookingCompleted {
     #[doc = "Charges plus waiting, whole so'm (a bare integer; `currency` is UZS today); the code allows null."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub total_amount: ::std::option::Option<u64>,
+    #[doc = "How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub trucks: ::std::option::Option<::std::num::NonZeroU64>,
     #[doc = "The booked truck's plate as written on the booking. Absent from events older than 2026-12."]
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub vehicle_plate: ::std::option::Option<::std::string::String>,
@@ -691,6 +738,8 @@ pub struct BookingContactChanged {
 pub struct BookingCreated {
     #[doc = "Agreed price, whole so'm (a bare integer; `currency` is UZS today)."]
     pub agreed_amount: u64,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub agreed_by: ::std::option::Option<AgreedBy>,
     pub booking_id: ::uuid::Uuid,
     #[doc = "Start of the span this booking keeps the driver busy, goway-loads' plan buffer included. Dispatch offers the driver nothing whose trip overlaps it."]
     pub busy_from: ::chrono::DateTime<::chrono::offset::Utc>,
@@ -708,6 +757,9 @@ pub struct BookingCreated {
     pub duration_min: ::std::option::Option<u64>,
     #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
     pub event_id: ::uuid::Uuid,
+    #[doc = "The pickup region's name in every language geo has it in, for the live trip card. Absent while geo cannot say."]
+    #[serde(default, skip_serializing_if = ":: std :: collections :: HashMap::is_empty")]
+    pub from_name: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
     pub load_id: ::uuid::Uuid,
     #[doc = "Earliest pickup; null when not given. A pickup well ahead makes this booking a plan rather than a trip under way."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
@@ -722,6 +774,18 @@ pub struct BookingCreated {
     pub shipper_user_id: ::uuid::Uuid,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub source: ::std::option::Option<BookingSource>,
+    #[doc = "The drop-off region's name in every language geo has it in, for the live trip card. Absent while geo cannot say."]
+    #[serde(default, skip_serializing_if = ":: std :: collections :: HashMap::is_empty")]
+    pub to_name: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
+    #[doc = "The booked vehicle's truck class code. Absent from events older than 2026-12-22."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub truck_class: ::std::option::Option<::std::string::String>,
+    #[doc = "How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub trucks: ::std::option::Option<::std::num::NonZeroU64>,
+    #[doc = "The booked truck's plate as written on the booking; null when it has none. Absent from events older than 2026-12-22."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub vehicle_plate: ::std::option::Option<::std::string::String>,
 }
 #[doc = "ISO 4217 code; `UZS` today."]
 #[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -1374,6 +1438,12 @@ pub struct BookingStatusChanged {
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub shipper_user_id: ::std::option::Option<::uuid::Uuid>,
     pub status: BookingStatus,
+    #[doc = "How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub trucks: ::std::option::Option<::std::num::NonZeroU64>,
+    #[doc = "The booked truck's plate as written on the booking; null when it has none. Absent from events older than 2026-12-22."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub vehicle_plate: ::std::option::Option<::std::string::String>,
 }
 #[doc = "The haul moved to another step. The internal event's ids for organizations, recipients and the event itself never reach an app."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
@@ -2216,6 +2286,44 @@ impl ::std::convert::TryFrom<::std::string::String> for ContactStop {
         value.parse()
     }
 }
+#[doc = "`DeviceFeature`"]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum DeviceFeature {
+    #[serde(rename = "quiet_channel")]
+    QuietChannel,
+    #[serde(rename = "live_trip")]
+    LiveTrip,
+}
+impl ::std::fmt::Display for DeviceFeature {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::QuietChannel => f.write_str("quiet_channel"),
+            Self::LiveTrip => f.write_str("live_trip"),
+        }
+    }
+}
+impl ::std::str::FromStr for DeviceFeature {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "quiet_channel" => Ok(Self::QuietChannel),
+            "live_trip" => Ok(Self::LiveTrip),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for DeviceFeature {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for DeviceFeature {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 #[doc = "`DevicePlatform`"]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum DevicePlatform {
@@ -2282,6 +2390,15 @@ pub struct DeviceUpserted {
     pub device_id: ::uuid::Uuid,
     #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
     pub event_id: ::uuid::Uuid,
+    #[doc = "What the app installed there can show, as it last said. `quiet_channel`: it made the Android channel `quiet`, so a notice can arrive without a sound. `live_trip`: it draws the live trip card from a data message (Android). Absent or empty: neither."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub features: ::std::option::Option<::std::vec::Vec<DeviceFeature>>,
+    #[doc = "The app's own id of the install, as it signed in with. Absent from events older than 2026-12-22."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub installation_id: ::std::option::Option<::std::string::String>,
+    #[doc = "iOS 17.2+: the push-to-start token of the live trip card, with which the server opens the card on a phone whose app is closed; null when the app has none."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub live_start_token: ::std::option::Option<::std::string::String>,
     #[doc = "Whether the phone lets the app show notifications, as the app last said; null when it has not said. FCM accepts a push the phone will not show, so `false` counts the device as unreachable."]
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub notifications_enabled: ::std::option::Option<bool>,
@@ -4603,6 +4720,48 @@ pub struct MembershipUpdated {
     #[doc = "The person."]
     pub user_id: ::uuid::Uuid,
 }
+#[doc = "How loud the notice is. `sound`: the reader must act or know now, so the app may show a banner. `quiet`: good to know, shown without a sound. `list`: a record in the feed only (a receipt, the reader's own action, one approved paper), so no banner. Absent from events older than 2026-12-22 and from announcements."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum NoticeLevel {
+    #[serde(rename = "sound")]
+    Sound,
+    #[serde(rename = "quiet")]
+    Quiet,
+    #[serde(rename = "list")]
+    List,
+}
+impl ::std::fmt::Display for NoticeLevel {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Sound => f.write_str("sound"),
+            Self::Quiet => f.write_str("quiet"),
+            Self::List => f.write_str("list"),
+        }
+    }
+}
+impl ::std::str::FromStr for NoticeLevel {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "sound" => Ok(Self::Sound),
+            "quiet" => Ok(Self::Quiet),
+            "list" => Ok(Self::List),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for NoticeLevel {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for NoticeLevel {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 #[doc = "Something landed in the user's notification feed. `data` opens the right screen on tap and `unread` is the new badge. Copied from `notification.created`; a field that event lacked or sent empty arrives as null."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 pub struct Notification {
@@ -4615,6 +4774,9 @@ pub struct Notification {
     #[doc = "Template kind, for example `driver_found` or `announcement`."]
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub kind: ::std::option::Option<::std::string::String>,
+    #[doc = "How loud the notice is. `sound`: the reader must act or know now, so the app may show a banner. `quiet`: good to know, shown without a sound. `list`: a record in the feed only (a receipt, the reader's own action, one approved paper), so no banner. Null: show it as `quiet`."]
+    #[serde(deserialize_with = "::std::option::Option::deserialize")]
+    pub level: ::std::option::Option<NotificationLevel>,
     #[serde(deserialize_with = "::std::option::Option::deserialize")]
     pub notification_id: ::std::option::Option<::uuid::Uuid>,
     #[doc = "Title in the user's language."]
@@ -4636,6 +4798,8 @@ pub struct NotificationCreated {
     pub event_id: ::uuid::Uuid,
     #[doc = "Template kind, for example `driver_found`, `booking_status` or `announcement`."]
     pub kind: ::std::string::String,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub level: ::std::option::Option<NoticeLevel>,
     pub notification_id: ::uuid::Uuid,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub side: ::std::option::Option<MembershipSide>,
@@ -4654,6 +4818,48 @@ pub struct NotificationFrame {
     pub ts: ::chrono::DateTime<::chrono::offset::Utc>,
     #[serde(rename = "type")]
     pub type_: ::std::string::String,
+}
+#[doc = "How loud the notice is. `sound`: the reader must act or know now, so the app may show a banner. `quiet`: good to know, shown without a sound. `list`: a record in the feed only (a receipt, the reader's own action, one approved paper), so no banner. Null: show it as `quiet`."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum NotificationLevel {
+    #[serde(rename = "sound")]
+    Sound,
+    #[serde(rename = "quiet")]
+    Quiet,
+    #[serde(rename = "list")]
+    List,
+}
+impl ::std::fmt::Display for NotificationLevel {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Sound => f.write_str("sound"),
+            Self::Quiet => f.write_str("quiet"),
+            Self::List => f.write_str("list"),
+        }
+    }
+}
+impl ::std::str::FromStr for NotificationLevel {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "sound" => Ok(Self::Sound),
+            "quiet" => Ok(Self::Quiet),
+            "list" => Ok(Self::List),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for NotificationLevel {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for NotificationLevel {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
 }
 #[doc = "Every switch, sent whole whenever one of them changed."]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]

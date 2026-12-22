@@ -97,6 +97,18 @@
     "driver_late": {
       "type": "boolean",
       "description": "The shipper cancelled after the driver's `late_after` had passed with the truck not yet at the pickup: no fee, and it counts against the driver (`penalized`). Absent from events older than 2026-12."
+    },
+    "vehicle_plate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The booked truck's plate as written on the booking; null when it has none. Absent from events older than 2026-12-22."
+    },
+    "trucks": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many trucks the posting this load belongs to has: 1 for a single load. More than one means the shipper hears about several hauls at once, so a notice names the truck. Absent from events older than 2026-12-22."
     }
   },
   "required": [

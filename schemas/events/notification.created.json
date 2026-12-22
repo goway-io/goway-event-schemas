@@ -49,6 +49,16 @@
         "platform"
       ],
       "description": "A side of the market: `shipper`, `carrier`, or `platform` for GoWay's own staff."
+    },
+    "level": {
+      "title": "NoticeLevel",
+      "type": "string",
+      "enum": [
+        "sound",
+        "quiet",
+        "list"
+      ],
+      "description": "How loud the notice is. `sound`: the reader must act or know now, so the app may show a banner. `quiet`: good to know, shown without a sound. `list`: a record in the feed only (a receipt, the reader's own action, one approved paper), so no banner. Absent from events older than 2026-12-22 and from announcements."
     }
   },
   "required": [

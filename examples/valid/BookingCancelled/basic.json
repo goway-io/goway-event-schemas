@@ -12,5 +12,7 @@
   "reason_code": null,
   "fee_amount": null,
   "currency": "UZS",
-  "load_code": "GW-7F3K2M"
+  "load_code": "GW-7F3K2M",
+  "vehicle_plate": "01A123BC",
+  "trucks": 1
 }

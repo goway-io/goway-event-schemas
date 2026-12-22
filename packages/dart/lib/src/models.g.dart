@@ -1849,6 +1849,10 @@ Notification _$NotificationFromJson(Map<String, dynamic> json) =>
         body: $checkedConvert('body', (v) => v as String?),
         data: $checkedConvert('data', (v) => v as Map<String, dynamic>?),
         kind: $checkedConvert('kind', (v) => v as String?),
+        level: $checkedConvert(
+          'level',
+          (v) => $enumDecodeNullable(_$LevelEnumMap, v),
+        ),
         notificationId: $checkedConvert('notification_id', (v) => v as String?),
         title: $checkedConvert('title', (v) => v as String?),
         unread: $checkedConvert('unread', (v) => (v as num?)?.toInt()),
@@ -1861,10 +1865,17 @@ Map<String, dynamic> _$NotificationToJson(Notification instance) =>
       'body': ?instance.body,
       'data': ?instance.data,
       'kind': ?instance.kind,
+      'level': ?_$LevelEnumMap[instance.level],
       'notification_id': ?instance.notificationId,
       'title': ?instance.title,
       'unread': ?instance.unread,
     };
+
+const _$LevelEnumMap = {
+  Level.LIST: 'list',
+  Level.QUIET: 'quiet',
+  Level.SOUND: 'sound',
+};
 
 OfferProposedFrame _$OfferProposedFrameFromJson(Map<String, dynamic> json) =>
     $checkedCreate('OfferProposedFrame', json, ($checkedConvert) {
