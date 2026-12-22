@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LoadPriceSent",
+  "description": "The shipper did not pick up, so the dispatcher sent a price to the app. The load stays off the market until the shipper agrees.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "load_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The posting's first truck; a multi-truck posting has one price talk."
+    },
+    "org_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The shipper organization."
+    },
+    "created_by": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The user who posted the load, who hears about its price."
+    },
+    "code": {
+      "type": "string",
+      "description": "The load's short code, such as GW-6ZESZJ."
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The whole price of one truck, extras included, in whole so'm: the sum the shipper sees."
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3
+    }
+  },
+  "required": [
+    "event_id",
+    "load_id",
+    "org_id",
+    "created_by",
+    "code",
+    "amount",
+    "currency"
+  ]
+}

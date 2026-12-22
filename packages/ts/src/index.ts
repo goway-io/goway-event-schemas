@@ -2965,6 +2965,10 @@ export interface LoadExpired {
    * True on the one expiry that leaves no truck of the posting open: always for a single truck, and for a multi-truck posting on its last open truck only. Absent from events older than 2026-12.
    */
   closes_posting?: boolean;
+  /**
+   * True when the load closed with its price never settled: no driver was ever offered it. Absent from events older than 2026-12-22.
+   */
+  negotiating?: boolean;
 }
 /**
  * A load was posted that fits these drivers' directions and trucks; each is told by push, within their limits.
@@ -3134,6 +3138,104 @@ export interface LoadPosted {
    * Cash the sender hands the driver at loading, whole so'm (a bare integer; `currency` is UZS today), out of what the haul costs; the rest is paid at the drop-off. Null when there is none. Absent from events older than 2026-12.
    */
   prepayment?: number | null;
+}
+/**
+ * The price of a load under a price talk was settled and the load went on the market; its `load.posted` goes out beside this.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "LoadPriceAgreed".
+ */
+export interface LoadPriceAgreed {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  /**
+   * The posting's first truck; a multi-truck posting has one price talk.
+   */
+  load_id: string;
+  /**
+   * The shipper organization.
+   */
+  org_id: string;
+  /**
+   * The user who posted the load, who hears about its price.
+   */
+  created_by: string;
+  /**
+   * The load's short code, such as GW-6ZESZJ.
+   */
+  code: string;
+  /**
+   * The whole price of one truck, extras included, in whole so'm: the sum the shipper sees.
+   */
+  amount: number;
+  currency: string;
+  /**
+   * How it was settled: `dispatcher`, agreed on the phone and published by the dispatcher; `app`, the shipper agreed to the price sent; `auto`, the shipper took the automatic price; `offer`, the shipper raised their own price to the automatic one.
+   */
+  via: "dispatcher" | "app" | "auto" | "offer";
+}
+/**
+ * The time to call the shipper about their price ran out and nobody has. Once per wait.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "LoadPriceCallOverdue".
+ */
+export interface LoadPriceCallOverdue {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  /**
+   * The posting's first truck; a multi-truck posting has one price talk.
+   */
+  load_id: string;
+  /**
+   * The shipper organization.
+   */
+  org_id: string;
+  /**
+   * The user who posted the load, who hears about its price.
+   */
+  created_by: string;
+  /**
+   * The load's short code, such as GW-6ZESZJ.
+   */
+  code: string;
+}
+/**
+ * The shipper did not pick up, so the dispatcher sent a price to the app. The load stays off the market until the shipper agrees.
+ *
+ * This interface was referenced by `GowayEventSchemas`'s JSON-Schema
+ * via the `definition` "LoadPriceSent".
+ */
+export interface LoadPriceSent {
+  /**
+   * Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+   */
+  event_id: string;
+  /**
+   * The posting's first truck; a multi-truck posting has one price talk.
+   */
+  load_id: string;
+  /**
+   * The shipper organization.
+   */
+  org_id: string;
+  /**
+   * The user who posted the load, who hears about its price.
+   */
+  created_by: string;
+  /**
+   * The load's short code, such as GW-6ZESZJ.
+   */
+  code: string;
+  /**
+   * The whole price of one truck, extras included, in whole so'm: the sum the shipper sees.
+   */
+  amount: number;
+  currency: string;
 }
 /**
  * A load still open on the board was edited by its shipper or an operator: the price, the pickup window or the note. Carries the whole load as `load.posted` does, plus what changed.

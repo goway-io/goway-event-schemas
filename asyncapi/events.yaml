@@ -248,6 +248,30 @@ channels:
         $ref: '#/components/messages/loadExpired'
     x-publisher: goway-loads
     x-consumers: [goway-billing, goway-notify, goway-realtime]
+  loadPriceSent:
+    address: load.price_sent
+    description: A dispatcher sent the shipper a price to agree to in the app.
+    messages:
+      loadPriceSent:
+        $ref: '#/components/messages/loadPriceSent'
+    x-publisher: goway-loads
+    x-consumers: [goway-notify]
+  loadPriceAgreed:
+    address: load.price_agreed
+    description: A load's price was settled and the load went on the market.
+    messages:
+      loadPriceAgreed:
+        $ref: '#/components/messages/loadPriceAgreed'
+    x-publisher: goway-loads
+    x-consumers: [goway-notify]
+  loadPriceCallOverdue:
+    address: load.price_call_overdue
+    description: Nobody called the shipper about their price in time.
+    messages:
+      loadPriceCallOverdue:
+        $ref: '#/components/messages/loadPriceCallOverdue'
+    x-publisher: goway-loads
+    x-consumers: [goway-notify]
   offerCreated:
     address: offer.created
     description: A carrier asked for a load, or either side countered.
@@ -922,6 +946,21 @@ operations:
     channel:
       $ref: '#/channels/loadExpired'
     description: Published by the expiry sweep, every five minutes.
+  publishLoadPriceSent:
+    action: send
+    channel:
+      $ref: '#/channels/loadPriceSent'
+    description: Published when a dispatcher could not reach the shipper and sent the price instead.
+  publishLoadPriceAgreed:
+    action: send
+    channel:
+      $ref: '#/channels/loadPriceAgreed'
+    description: Published once per posting, beside the `load.posted` of each of its trucks.
+  publishLoadPriceCallOverdue:
+    action: send
+    channel:
+      $ref: '#/channels/loadPriceCallOverdue'
+    description: Published by the price talk sweep, once per wait.
   publishOfferCreated:
     action: send
     channel:
@@ -1399,6 +1438,21 @@ components:
       title: Load expired
       payload:
         $ref: '../schemas/events/load.expired.json'
+    loadPriceSent:
+      name: load.price_sent
+      title: Load price sent
+      payload:
+        $ref: '../schemas/events/load.price_sent.json'
+    loadPriceAgreed:
+      name: load.price_agreed
+      title: Load price agreed
+      payload:
+        $ref: '../schemas/events/load.price_agreed.json'
+    loadPriceCallOverdue:
+      name: load.price_call_overdue
+      title: Load price call overdue
+      payload:
+        $ref: '../schemas/events/load.price_call_overdue.json'
     offerCreated:
       name: offer.created
       title: Offer made

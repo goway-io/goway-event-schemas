@@ -3586,6 +3586,9 @@ pub struct LoadExpired {
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub group_id: ::std::option::Option<::uuid::Uuid>,
     pub load_id: ::uuid::Uuid,
+    #[doc = "True when the load closed with its price never settled: no driver was ever offered it. Absent from events older than 2026-12-22."]
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub negotiating: ::std::option::Option<bool>,
     #[doc = "The shipper organization."]
     pub org_id: ::uuid::Uuid,
     #[doc = "Whether the load was still a plan when it expired. Absent from events older than 2026-12."]
@@ -3793,6 +3796,200 @@ impl ::std::convert::TryFrom<::std::string::String> for LoadPostedCurrency {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for LoadPostedCurrency {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+    }
+}
+#[doc = "The price of a load under a price talk was settled and the load went on the market; its `load.posted` goes out beside this."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct LoadPriceAgreed {
+    #[doc = "The whole price of one truck, extras included, in whole so'm: the sum the shipper sees."]
+    pub amount: ::std::num::NonZeroU64,
+    #[doc = "The load's short code, such as GW-6ZESZJ."]
+    pub code: ::std::string::String,
+    #[doc = "The user who posted the load, who hears about its price."]
+    pub created_by: ::uuid::Uuid,
+    pub currency: LoadPriceAgreedCurrency,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    #[doc = "The posting's first truck; a multi-truck posting has one price talk."]
+    pub load_id: ::uuid::Uuid,
+    #[doc = "The shipper organization."]
+    pub org_id: ::uuid::Uuid,
+    #[doc = "How it was settled: `dispatcher`, agreed on the phone and published by the dispatcher; `app`, the shipper agreed to the price sent; `auto`, the shipper took the automatic price; `offer`, the shipper raised their own price to the automatic one."]
+    pub via: LoadPriceAgreedVia,
+}
+#[doc = "`LoadPriceAgreedCurrency`"]
+#[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct LoadPriceAgreedCurrency(::std::string::String);
+impl ::std::ops::Deref for LoadPriceAgreedCurrency {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<LoadPriceAgreedCurrency> for ::std::string::String {
+    fn from(value: LoadPriceAgreedCurrency) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for LoadPriceAgreedCurrency {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 3usize {
+            return Err("longer than 3 characters".into());
+        }
+        if value.chars().count() < 3usize {
+            return Err("shorter than 3 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for LoadPriceAgreedCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for LoadPriceAgreedCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for LoadPriceAgreedCurrency {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+    }
+}
+#[doc = "How it was settled: `dispatcher`, agreed on the phone and published by the dispatcher; `app`, the shipper agreed to the price sent; `auto`, the shipper took the automatic price; `offer`, the shipper raised their own price to the automatic one."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum LoadPriceAgreedVia {
+    #[serde(rename = "dispatcher")]
+    Dispatcher,
+    #[serde(rename = "app")]
+    App,
+    #[serde(rename = "auto")]
+    Auto,
+    #[serde(rename = "offer")]
+    Offer,
+}
+impl ::std::fmt::Display for LoadPriceAgreedVia {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Dispatcher => f.write_str("dispatcher"),
+            Self::App => f.write_str("app"),
+            Self::Auto => f.write_str("auto"),
+            Self::Offer => f.write_str("offer"),
+        }
+    }
+}
+impl ::std::str::FromStr for LoadPriceAgreedVia {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "dispatcher" => Ok(Self::Dispatcher),
+            "app" => Ok(Self::App),
+            "auto" => Ok(Self::Auto),
+            "offer" => Ok(Self::Offer),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for LoadPriceAgreedVia {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for LoadPriceAgreedVia {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+#[doc = "The time to call the shipper about their price ran out and nobody has. Once per wait."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct LoadPriceCallOverdue {
+    #[doc = "The load's short code, such as GW-6ZESZJ."]
+    pub code: ::std::string::String,
+    #[doc = "The user who posted the load, who hears about its price."]
+    pub created_by: ::uuid::Uuid,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    #[doc = "The posting's first truck; a multi-truck posting has one price talk."]
+    pub load_id: ::uuid::Uuid,
+    #[doc = "The shipper organization."]
+    pub org_id: ::uuid::Uuid,
+}
+#[doc = "The shipper did not pick up, so the dispatcher sent a price to the app. The load stays off the market until the shipper agrees."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+pub struct LoadPriceSent {
+    #[doc = "The whole price of one truck, extras included, in whole so'm: the sum the shipper sees."]
+    pub amount: ::std::num::NonZeroU64,
+    #[doc = "The load's short code, such as GW-6ZESZJ."]
+    pub code: ::std::string::String,
+    #[doc = "The user who posted the load, who hears about its price."]
+    pub created_by: ::uuid::Uuid,
+    pub currency: LoadPriceSentCurrency,
+    #[doc = "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."]
+    pub event_id: ::uuid::Uuid,
+    #[doc = "The posting's first truck; a multi-truck posting has one price talk."]
+    pub load_id: ::uuid::Uuid,
+    #[doc = "The shipper organization."]
+    pub org_id: ::uuid::Uuid,
+}
+#[doc = "`LoadPriceSentCurrency`"]
+#[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct LoadPriceSentCurrency(::std::string::String);
+impl ::std::ops::Deref for LoadPriceSentCurrency {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<LoadPriceSentCurrency> for ::std::string::String {
+    fn from(value: LoadPriceSentCurrency) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for LoadPriceSentCurrency {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 3usize {
+            return Err("longer than 3 characters".into());
+        }
+        if value.chars().count() < 3usize {
+            return Err("shorter than 3 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for LoadPriceSentCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for LoadPriceSentCurrency {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for LoadPriceSentCurrency {
     fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
     where
         D: ::serde::Deserializer<'de>,

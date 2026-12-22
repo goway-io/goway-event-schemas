@@ -43,6 +43,10 @@
     "closes_posting": {
       "type": "boolean",
       "description": "True on the one expiry that leaves no truck of the posting open: always for a single truck, and for a multi-truck posting on its last open truck only. Absent from events older than 2026-12."
+    },
+    "negotiating": {
+      "type": "boolean",
+      "description": "True when the load closed with its price never settled: no driver was ever offered it. Absent from events older than 2026-12-22."
     }
   },
   "required": [

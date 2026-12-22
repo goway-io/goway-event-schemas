@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LoadPriceAgreed",
+  "description": "The price of a load under a price talk was settled and the load went on the market; its `load.posted` goes out beside this.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+    },
+    "load_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The posting's first truck; a multi-truck posting has one price talk."
+    },
+    "org_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The shipper organization."
+    },
+    "created_by": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The user who posted the load, who hears about its price."
+    },
+    "code": {
+      "type": "string",
+      "description": "The load's short code, such as GW-6ZESZJ."
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The whole price of one truck, extras included, in whole so'm: the sum the shipper sees."
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3
+    },
+    "via": {
+      "type": "string",
+      "enum": [
+        "dispatcher",
+        "app",
+        "auto",
+        "offer"
+      ],
+      "description": "How it was settled: `dispatcher`, agreed on the phone and published by the dispatcher; `app`, the shipper agreed to the price sent; `auto`, the shipper took the automatic price; `offer`, the shipper raised their own price to the automatic one."
+    }
+  },
+  "required": [
+    "event_id",
+    "load_id",
+    "org_id",
+    "created_by",
+    "code",
+    "amount",
+    "currency",
+    "via"
+  ]
+}

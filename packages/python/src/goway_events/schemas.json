@@ -51,6 +51,9 @@
     "load.expired": "LoadExpired",
     "load.matched": "LoadMatched",
     "load.posted": "LoadPosted",
+    "load.price_agreed": "LoadPriceAgreed",
+    "load.price_call_overdue": "LoadPriceCallOverdue",
+    "load.price_sent": "LoadPriceSent",
     "load.updated": "LoadUpdated",
     "location.latest": "LocationLatest",
     "location.sampled": "LocationSampled",
@@ -4786,6 +4789,10 @@
         "closes_posting": {
           "type": "boolean",
           "description": "True on the one expiry that leaves no truck of the posting open: always for a single truck, and for a multi-truck posting on its last open truck only. Absent from events older than 2026-12."
+        },
+        "negotiating": {
+          "type": "boolean",
+          "description": "True when the load closed with its price never settled: no driver was ever offered it. Absent from events older than 2026-12-22."
         }
       },
       "required": [
@@ -5130,6 +5137,158 @@
         "volume_m3",
         "loaders_count",
         "plan"
+      ]
+    },
+    "LoadPriceAgreed": {
+      "title": "LoadPriceAgreed",
+      "description": "The price of a load under a price talk was settled and the load went on the market; its `load.posted` goes out beside this.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "load_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The posting's first truck; a multi-truck posting has one price talk."
+        },
+        "org_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The shipper organization."
+        },
+        "created_by": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The user who posted the load, who hears about its price."
+        },
+        "code": {
+          "type": "string",
+          "description": "The load's short code, such as GW-6ZESZJ."
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The whole price of one truck, extras included, in whole so'm: the sum the shipper sees."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "dispatcher",
+            "app",
+            "auto",
+            "offer"
+          ],
+          "description": "How it was settled: `dispatcher`, agreed on the phone and published by the dispatcher; `app`, the shipper agreed to the price sent; `auto`, the shipper took the automatic price; `offer`, the shipper raised their own price to the automatic one."
+        }
+      },
+      "required": [
+        "event_id",
+        "load_id",
+        "org_id",
+        "created_by",
+        "code",
+        "amount",
+        "currency",
+        "via"
+      ]
+    },
+    "LoadPriceCallOverdue": {
+      "title": "LoadPriceCallOverdue",
+      "description": "The time to call the shipper about their price ran out and nobody has. Once per wait.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "load_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The posting's first truck; a multi-truck posting has one price talk."
+        },
+        "org_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The shipper organization."
+        },
+        "created_by": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The user who posted the load, who hears about its price."
+        },
+        "code": {
+          "type": "string",
+          "description": "The load's short code, such as GW-6ZESZJ."
+        }
+      },
+      "required": [
+        "event_id",
+        "load_id",
+        "org_id",
+        "created_by",
+        "code"
+      ]
+    },
+    "LoadPriceSent": {
+      "title": "LoadPriceSent",
+      "description": "The shipper did not pick up, so the dispatcher sent a price to the app. The load stays off the market until the shipper agrees.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it."
+        },
+        "load_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The posting's first truck; a multi-truck posting has one price talk."
+        },
+        "org_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The shipper organization."
+        },
+        "created_by": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The user who posted the load, who hears about its price."
+        },
+        "code": {
+          "type": "string",
+          "description": "The load's short code, such as GW-6ZESZJ."
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The whole price of one truck, extras included, in whole so'm: the sum the shipper sees."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3
+        }
+      },
+      "required": [
+        "event_id",
+        "load_id",
+        "org_id",
+        "created_by",
+        "code",
+        "amount",
+        "currency"
       ]
     },
     "LoadUpdated": {

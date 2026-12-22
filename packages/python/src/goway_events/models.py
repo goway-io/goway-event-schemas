@@ -1253,6 +1253,10 @@ class LoadExpired(BaseModel):
     """
     True on the one expiry that leaves no truck of the posting open: always for a single truck, and for a multi-truck posting on its last open truck only. Absent from events older than 2026-12.
     """
+    negotiating: bool | None = None
+    """
+    True when the load closed with its price never settled: no driver was ever offered it. Absent from events older than 2026-12-22.
+    """
 
 
 class LoadMatched(BaseModel):
@@ -1292,6 +1296,121 @@ class LoadMatched(BaseModel):
     Drivers to tell; a big audience comes in several events.
     """
     matched_at: AwareDatetime
+
+
+class Via(StrEnum):
+    """
+    How it was settled: `dispatcher`, agreed on the phone and published by the dispatcher; `app`, the shipper agreed to the price sent; `auto`, the shipper took the automatic price; `offer`, the shipper raised their own price to the automatic one.
+    """
+
+    DISPATCHER = "dispatcher"
+    APP = "app"
+    AUTO = "auto"
+    OFFER = "offer"
+
+
+class LoadPriceAgreed(BaseModel):
+    """
+    The price of a load under a price talk was settled and the load went on the market; its `load.posted` goes out beside this.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    load_id: UUID
+    """
+    The posting's first truck; a multi-truck posting has one price talk.
+    """
+    org_id: UUID
+    """
+    The shipper organization.
+    """
+    created_by: UUID
+    """
+    The user who posted the load, who hears about its price.
+    """
+    code: str
+    """
+    The load's short code, such as GW-6ZESZJ.
+    """
+    amount: Annotated[int, Field(ge=1)]
+    """
+    The whole price of one truck, extras included, in whole so'm: the sum the shipper sees.
+    """
+    currency: Annotated[str, Field(max_length=3, min_length=3)]
+    via: Via
+    """
+    How it was settled: `dispatcher`, agreed on the phone and published by the dispatcher; `app`, the shipper agreed to the price sent; `auto`, the shipper took the automatic price; `offer`, the shipper raised their own price to the automatic one.
+    """
+
+
+class LoadPriceCallOverdue(BaseModel):
+    """
+    The time to call the shipper about their price ran out and nobody has. Once per wait.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    load_id: UUID
+    """
+    The posting's first truck; a multi-truck posting has one price talk.
+    """
+    org_id: UUID
+    """
+    The shipper organization.
+    """
+    created_by: UUID
+    """
+    The user who posted the load, who hears about its price.
+    """
+    code: str
+    """
+    The load's short code, such as GW-6ZESZJ.
+    """
+
+
+class LoadPriceSent(BaseModel):
+    """
+    The shipper did not pick up, so the dispatcher sent a price to the app. The load stays off the market until the shipper agrees.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    event_id: UUID
+    """
+    Unique id of this event, stamped by the publisher's outbox. Consumers dedupe on it.
+    """
+    load_id: UUID
+    """
+    The posting's first truck; a multi-truck posting has one price talk.
+    """
+    org_id: UUID
+    """
+    The shipper organization.
+    """
+    created_by: UUID
+    """
+    The user who posted the load, who hears about its price.
+    """
+    code: str
+    """
+    The load's short code, such as GW-6ZESZJ.
+    """
+    amount: Annotated[int, Field(ge=1)]
+    """
+    The whole price of one truck, extras included, in whole so'm: the sum the shipper sees.
+    """
+    currency: Annotated[str, Field(max_length=3, min_length=3)]
 
 
 class LoadingMethod(StrEnum):
